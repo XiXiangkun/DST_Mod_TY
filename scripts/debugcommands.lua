@@ -16,8 +16,7 @@
 -- c_ty_fisherman_house() 身前放置渔夫小屋（世界唯一，会向世界组件注册）
 -- c_ty_fisherman_shop()  身前放置铺面（未挂牌）
 -- c_ty_license_shop()    给附近最近铺面强制挂牌（调试，不耗电子元件）
--- c_ty_fisherman()       身前生成现有渔夫（farmer 骨架，对比用）
--- c_ty_fisherman_w()     身前生成玩家模板渔夫（wilson + ty_w_fisherman，对比用）
+-- c_ty_fisherman()       身前生成渔夫（wilson + ty_w_fisherman，不挂小屋）
 -- c_ty_farmhouse()       身前放置农家（白天会放出农妇）
 -- c_ty_tugou()           身前生成大黄狗
 -- c_ty_pethouse()        身前放置狗屋
@@ -230,8 +229,7 @@ function c_ty_fisherman_house()
 	if player == nil then
 		return
 	end
-	local mgr = TheWorld.components.ty_fisherman_manager
-	if mgr ~= nil and mgr:HasHouse() then
+	if TheSim:FindFirstEntityWithTag("ty_fisherman_house") ~= nil then
 		print("[ty] fisherman house already exists")
 		return
 	end
@@ -267,21 +265,16 @@ function c_ty_license_shop()
 	if player == nil then
 		return
 	end
-	local x, y, z = player.Transform:GetWorldPosition()
 	local shop = FindEntity(player, 12, nil, { "ty_fisherman_shop" })
 	if shop == nil then
 		print("[ty] no ty_fisherman_shop nearby")
 		return
 	end
-	local mgr = TheWorld.components.ty_fisherman_manager
-	if mgr == nil then
-		print("[ty] no ty_fisherman_manager")
+	if shop.components.ty_fisherman_shop == nil then
+		print("[ty] shop has no ty_fisherman_shop component")
 		return
 	end
-	if shop.components.ty_fisherman_shop ~= nil then
-		shop.components.ty_fisherman_shop:SetLicensed(true)
-	end
-	TheWorld:PushEvent("ty_register_licensed_shop", shop)
+	shop.components.ty_fisherman_shop:SetLicensed(true)
 	print("[ty] licensed shop (debug, free)")
 end
 
@@ -304,14 +297,9 @@ local function SpawnTyNpcAhead(prefab_name)
 	print("[ty] spawned " .. prefab_name)
 end
 
--- 现有渔夫（farmer 骨架），仅调试对比，不挂小屋
+-- 渔夫（玩家骨架），仅调试用，不挂小屋
 function c_ty_fisherman()
 	SpawnTyNpcAhead("ty_fisherman")
-end
-
--- 玩家模板渔夫（wilson + ty_w_fisherman），仅调试对比，不进 manager
-function c_ty_fisherman_w()
-	SpawnTyNpcAhead("ty_fisherman_w")
 end
 
 function c_ty_farmhouse()

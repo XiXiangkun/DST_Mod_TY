@@ -1,5 +1,5 @@
 --[[
-	渔夫铺面：日出刷库存、到摊可买、黄昏清空、单人锁。
+	渔夫铺面：挂牌后白天/黄昏可买，进夜清空；每摊独立库存；单人锁。
 	slots[1..12] = { prefab=, price=, stock= } 或 nil（空格）
 	布局 4 列 × 3 行，索引行优先：row0 col0 = 1 …；第 3 行后两格(11,12)为稀有。
 ]]
@@ -68,10 +68,18 @@ local function DecodeSlots(str)
 	return slots
 end
 
+local function IsOpenHours()
+	local s = TheWorld.state
+	if s == nil then
+		return false
+	end
+	-- 白天 + 黄昏可买；进夜关闭（洞穴同理）
+	return s.isday or s.isdusk or s.iscaveday or s.iscavedusk
+end
+
 local TyFishermanShop = Class(function(self, inst)
 	self.inst = inst
 	self.slots = {}
-	self.tending = false
 	self.licensed = false
 	self.lock_userid = nil
 	self.lock_task = nil
@@ -80,7 +88,6 @@ local TyFishermanShop = Class(function(self, inst)
 	inst:ListenForEvent("ty_shop_stock_dirty", function()
 		if not TheWorld.ismastersim then
 			self.slots = DecodeSlots(inst._stock_str:value())
-			self.tending = inst._tending:value()
 			if inst._licensed ~= nil then
 				self.licensed = inst._licensed:value()
 			end
@@ -90,14 +97,13 @@ local TyFishermanShop = Class(function(self, inst)
 
 	if not TheWorld.ismastersim and inst._stock_str ~= nil then
 		self.slots = DecodeSlots(inst._stock_str:value())
-		self.tending = inst._tending ~= nil and inst._tending:value() or false
 		self.licensed = inst._licensed ~= nil and inst._licensed:value() or false
 	end
 end)
 
 function TyFishermanShop:OnRemoveFromEntity()
+	self:ForceCloseUI()
 	self:ReleaseLock()
-	self:SetTending(false)
 end
 
 function TyFishermanShop:Sync()
@@ -106,9 +112,6 @@ function TyFishermanShop:Sync()
 	end
 	if self.inst._stock_str ~= nil then
 		self.inst._stock_str:set(EncodeSlots(self.slots))
-	end
-	if self.inst._tending ~= nil then
-		self.inst._tending:set(self.tending)
 	end
 	if self.inst._licensed ~= nil then
 		self.inst._licensed:set(self.licensed)
@@ -123,6 +126,14 @@ function TyFishermanShop:IsLicensed()
 	return self.licensed
 end
 
+function TyFishermanShop:IsOpenHours()
+	return IsOpenHours()
+end
+
+function TyFishermanShop:IsOpenForBusiness()
+	return self:IsLicensed() and self:IsOpenHours()
+end
+
 function TyFishermanShop:SetLicensed(licensed)
 	licensed = licensed and true or false
 	if self.licensed == licensed then
@@ -131,29 +142,50 @@ function TyFishermanShop:SetLicensed(licensed)
 	self.licensed = licensed
 	self.inst:AddOrRemoveTag("ty_shop_licensed", licensed)
 	if licensed then
-		if TheWorld.state.isday then
+		if self:IsOpenHours() then
 			self:RerollStock()
 		end
 	else
-		self:SetTending(false)
+		self:ForceCloseUI()
+		self:ReleaseLock()
 		self:ClearStock()
 	end
 	self:Sync()
 end
 
+function TyFishermanShop:CanLicense(doer)
+	if self:IsLicensed() then
+		return false, "ALREADY"
+	end
+	local currency = TUNING.TY_FISHERMAN_SHOP_LICENSE_ITEM or "transistor"
+	local cost = TUNING.TY_FISHERMAN_SHOP_LICENSE_COST or 1
+	if doer ~= nil and doer.components.inventory ~= nil and cost > 0 then
+		if not doer.components.inventory:Has(currency, cost) then
+			return false, "NOITEM"
+		end
+	end
+	return true
+end
+
+function TyFishermanShop:TryLicense(doer)
+	local ok, reason = self:CanLicense(doer)
+	if not ok then
+		return false, reason
+	end
+	local currency = TUNING.TY_FISHERMAN_SHOP_LICENSE_ITEM or "transistor"
+	local cost = TUNING.TY_FISHERMAN_SHOP_LICENSE_COST or 1
+	if doer ~= nil and doer.components.inventory ~= nil and cost > 0 then
+		doer.components.inventory:ConsumeByName(currency, cost)
+	end
+	self:SetLicensed(true)
+	return true
+end
+
 function TyFishermanShop:GetSlots()
 	if not TheWorld.ismastersim and self.inst._stock_str ~= nil then
 		self.slots = DecodeSlots(self.inst._stock_str:value())
-		self.tending = self.inst._tending:value()
 	end
 	return self.slots
-end
-
-function TyFishermanShop:IsTending()
-	if not TheWorld.ismastersim and self.inst._tending ~= nil then
-		return self.inst._tending:value()
-	end
-	return self.tending
 end
 
 function TyFishermanShop:IsSoldOut()
@@ -200,21 +232,18 @@ function TyFishermanShop:RerollStock()
 	self:Sync()
 end
 
-function TyFishermanShop:SetTending(tending)
-	tending = tending and true or false
-	if tending and not self:IsLicensed() then
-		tending = false
+function TyFishermanShop:OnOpenHoursStart()
+	if self:IsLicensed() then
+		self:RerollStock()
 	end
-	if self.tending == tending then
-		return
+end
+
+function TyFishermanShop:OnNightStart()
+	self:ForceCloseUI()
+	self:ReleaseLock()
+	if self:IsLicensed() then
+		self:ClearStock()
 	end
-	self.tending = tending
-	if not tending then
-		self:ForceCloseUI()
-		self:ReleaseLock()
-	end
-	self:Sync()
-	self.inst:AddOrRemoveTag("ty_shop_tending", tending)
 end
 
 function TyFishermanShop:GetLockUserId()
@@ -261,7 +290,7 @@ function TyFishermanShop:TryAcquireLock(doer)
 	if doer == nil or doer.userid == nil then
 		return false, "busy"
 	end
-	if not self:IsLicensed() or not self:IsTending() then
+	if not self:IsOpenForBusiness() then
 		return false, "closed"
 	end
 	if self.lock_userid ~= nil and self.lock_userid ~= doer.userid then
@@ -292,7 +321,7 @@ function TyFishermanShop:TryOpen(doer)
 	if doer == nil then
 		return false
 	end
-	if not self:IsLicensed() or not self:IsTending() then
+	if not self:IsOpenForBusiness() then
 		return false
 	end
 
@@ -341,7 +370,7 @@ function TyFishermanShop:TryBuy(doer, slot_index)
 	if slot_index < 1 or slot_index > 12 then
 		return false
 	end
-	if not self:IsLicensed() or not self:IsTending() then
+	if not self:IsOpenForBusiness() then
 		return false
 	end
 	if not self:IsLockedBy(doer.userid) then
@@ -381,7 +410,7 @@ function TyFishermanShop:TryBuy(doer, slot_index)
 end
 
 function TyFishermanShop:OnSave()
-	local data = { tending = false, licensed = self.licensed, slots = {} }
+	local data = { licensed = self.licensed, slots = {} }
 	for i = 1, 12 do
 		local s = self.slots[i]
 		if s ~= nil then
@@ -408,18 +437,15 @@ function TyFishermanShop:OnLoad(data)
 			end
 		end
 	end
-	self.tending = false
 	if data.licensed then
 		self.licensed = true
 		self.inst:AddTag("ty_shop_licensed")
-		self.inst:DoTaskInTime(0, function()
-			if self.inst:IsValid() and self.licensed then
-				TheWorld:PushEvent("ty_register_licensed_shop", self.inst)
-				self:Sync()
-			end
-		end)
 	else
 		self.licensed = false
+	end
+	-- 进夜不营业：读档若已是夜晚则清空陈列
+	if self.licensed and not self:IsOpenHours() then
+		self.slots = {}
 	end
 	self:Sync()
 end
@@ -428,7 +454,7 @@ function TyFishermanShop:GetStatus()
 	if not self:IsLicensed() then
 		return "UNLICENSED"
 	end
-	if not self:IsTending() then
+	if not self:IsOpenHours() then
 		return "CLOSED"
 	end
 	if self:IsSoldOut() then
@@ -439,5 +465,6 @@ end
 
 TyFishermanShop.EncodeSlots = EncodeSlots
 TyFishermanShop.DecodeSlots = DecodeSlots
+TyFishermanShop.IsWorldOpenHours = IsOpenHours
 
 return TyFishermanShop

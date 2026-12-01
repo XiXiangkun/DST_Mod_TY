@@ -36,10 +36,8 @@ if lang == "en" then
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_RICE_5 = "Hardy rice that regrows after harvest."
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_RICE_PANICLE = "A placeholder rice panicle."
 	STRINGS.NAMES.TY_FISHERMAN = "Fisherman"
-	STRINGS.NAMES.TY_FISHERMAN_W = "Fisherman (Player Style)"
 	STRINGS.NAMES.TY_FISHERMAN_HOUSE = "Fisherman's House"
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_FISHERMAN = "He knows every ripple in these paddies."
-	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_FISHERMAN_W = "A fisherman drawn with the player silhouette. For comparison."
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_FISHERMAN_HOUSE = {
 		GENERIC = "A quiet house by the water.",
 		BURNT = "The fisherman's home is gone.",
@@ -61,17 +59,15 @@ if lang == "en" then
 	STRINGS.NAMES.TY_FISHERMAN_SHOP = "Fish Stall"
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_FISHERMAN_SHOP = {
 		GENERIC = "A little stall for today's catch.",
-		UNLICENSED = "Needs a license before the fisherman will come.",
-		CLOSED = "Not open for business yet.",
+		UNLICENSED = "Needs a license before it can sell.",
+		CLOSED = "Closed for the night.",
 		OPEN = "Fresh from the paddies.",
 		SOLDOUT = "Everything's gone for today.",
 	}
 	STRINGS.ACTIONS.TY_OPEN_FISH_SHOP = "Browse"
 	STRINGS.ACTIONS.TY_LICENSE_FISH_SHOP = "Hang Sign"
 	STRINGS.TY_FISHERMAN_SHOP_BUSY = "Someone's already buying."
-	STRINGS.TY_FISHERMAN_SHOP_LICENSE_BUSY = "A stall is already licensed."
-	STRINGS.TY_FISHERMAN_SHOP_LICENSE_NOHOUSE = "Build a fisherman's house first."
-	STRINGS.TY_FISHERMAN_SHOP_LICENSE_TOOFAR = "Too far from the fisherman's house."
+	STRINGS.TY_FISHERMAN_SHOP_LICENSE_ALREADY = "This stall is already licensed."
 	STRINGS.TY_FISHERMAN_SHOP_LICENSE_NOITEM = "Need a transistor to hang the sign."
 	STRINGS.TY_FISHERMAN_SHOP_TITLE = "Fish Stall"
 	STRINGS.TY_FISHERMAN_SHOP_BUY = "Buy"
@@ -181,10 +177,8 @@ else
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_RICE_5 = "五期水稻，收获后会重新生长。"
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_RICE_PANICLE = "稻穗（占位）。"
 	STRINGS.NAMES.TY_FISHERMAN = "渔夫"
-	STRINGS.NAMES.TY_FISHERMAN_W = "渔夫（玩家版）"
 	STRINGS.NAMES.TY_FISHERMAN_HOUSE = "渔夫的家"
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_FISHERMAN = "他熟悉这片水田的每一道涟漪。"
-	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_FISHERMAN_W = "用玩家骨架画的渔夫，方便和现有版对比。"
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_FISHERMAN_HOUSE = {
 		GENERIC = "水边一间安静的小屋。",
 		BURNT = "渔夫的家没了。",
@@ -206,17 +200,15 @@ else
 	STRINGS.NAMES.TY_FISHERMAN_SHOP = "渔夫小摊"
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_FISHERMAN_SHOP = {
 		GENERIC = "卖当日渔获的小铺面。",
-		UNLICENSED = "还没挂牌，渔夫不会来。",
-		CLOSED = "还未开张。",
+		UNLICENSED = "还没挂牌，不能卖货。",
+		CLOSED = "夜里打烊了。",
 		OPEN = "水田里刚捞上来的鲜货。",
 		SOLDOUT = "今天的货卖光了。",
 	}
 	STRINGS.ACTIONS.TY_OPEN_FISH_SHOP = "选购"
 	STRINGS.ACTIONS.TY_LICENSE_FISH_SHOP = "挂牌"
 	STRINGS.TY_FISHERMAN_SHOP_BUSY = "有人在买。"
-	STRINGS.TY_FISHERMAN_SHOP_LICENSE_BUSY = "已经有挂牌的铺面了。"
-	STRINGS.TY_FISHERMAN_SHOP_LICENSE_NOHOUSE = "先建一座渔夫小屋。"
-	STRINGS.TY_FISHERMAN_SHOP_LICENSE_TOOFAR = "离渔夫小屋太远了。"
+	STRINGS.TY_FISHERMAN_SHOP_LICENSE_ALREADY = "这座摊已经挂过牌了。"
 	STRINGS.TY_FISHERMAN_SHOP_LICENSE_NOITEM = "需要一个电子元件才能挂牌。"
 	STRINGS.TY_FISHERMAN_SHOP_TITLE = "渔夫小摊"
 	STRINGS.TY_FISHERMAN_SHOP_BUY = "购买"

@@ -91,40 +91,9 @@ local function MakeNPC(def)
 end
 
 return MakeNPC({
+	-- 玩家骨架渔夫（wilson bank + ty_w_fisherman build）
 	name = "ty_fisherman",
 	tag = "ty_fisherman",
-	bank = "ty_npc_farmer_1",
-	build = "ty_npc_farmer_1",
-	hide = { "swap_hat", "swap_object", "arm_carry", "torso_overlay", "headtopper" },
-	rain_show = { "torso_overlay", "headtopper" },
-	assets = {
-		Asset("ANIM", "anim/ty_npc_farmer_1_build.zip"),
-		Asset("ANIM", "anim/ty_npc_farmer_1_bank.zip"),
-	},
-	walkspeed = TUNING.TY_FISHERMAN_WALK_SPEED,
-	runspeed = TUNING.TY_FISHERMAN_RUN_SPEED,
-	sg = "SGty_fisherman",
-	brain = "brains/ty_fishermanbrain",
-}),
-MakeNPC({
-	name = "ty_farmwife",
-	tag = "ty_farmwife",
-	bank = "ty_npc_farmer_2_bank",
-	build = "ty_npc_farmer_2_build",
-	hide = { "swap_hat", "swap_object", "arm_carry" },
-	assets = {
-		Asset("ANIM", "anim/ty_npc_farmer_2_build.zip"),
-		Asset("ANIM", "anim/ty_npc_farmer_2_bank.zip"),
-	},
-	walkspeed = TUNING.TY_FARMWIFE_WALK_SPEED,
-	runspeed = TUNING.TY_FARMWIFE_RUN_SPEED,
-	sg = "SGty_farmwife",
-	brain = "brains/ty_farmwifebrain",
-}),
--- 玩家模板渔夫（调试对比用；不进小屋/manager，需 c_ty_fisherman_w 刷出）
-MakeNPC({
-	name = "ty_fisherman_w",
-	tag = "ty_fisherman_w",
 	bank = "wilson",
 	build = "ty_w_fisherman",
 	hide = {
@@ -146,14 +115,21 @@ MakeNPC({
 	},
 	walkspeed = TUNING.TY_FISHERMAN_WALK_SPEED,
 	runspeed = TUNING.TY_FISHERMAN_RUN_SPEED,
-	sg = "SGty_fisherman_w",
+	sg = "SGty_fisherman",
 	brain = "brains/ty_fishermanbrain",
-	master_postinit = function(inst)
-		-- 无刷时记下出生点作游荡中心（小屋不会给这个 prefab 挂 homeseeker）
-		inst:DoTaskInTime(0, function(inst)
-			if inst.components.knownlocations ~= nil then
-				inst.components.knownlocations:RememberLocation("home", inst:GetPosition())
-			end
-		end)
-	end,
+}),
+MakeNPC({
+	name = "ty_farmwife",
+	tag = "ty_farmwife",
+	bank = "ty_npc_farmer_2_bank",
+	build = "ty_npc_farmer_2_build",
+	hide = { "swap_hat", "swap_object", "arm_carry" },
+	assets = {
+		Asset("ANIM", "anim/ty_npc_farmer_2_build.zip"),
+		Asset("ANIM", "anim/ty_npc_farmer_2_bank.zip"),
+	},
+	walkspeed = TUNING.TY_FARMWIFE_WALK_SPEED,
+	runspeed = TUNING.TY_FARMWIFE_RUN_SPEED,
+	sg = "SGty_farmwife",
+	brain = "brains/ty_farmwifebrain",
 })

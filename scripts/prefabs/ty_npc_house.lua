@@ -1,6 +1,6 @@
 --[[
 	NPC 房屋（日出放出、夜晚收回）
-	渔夫小屋：可建造、世界唯一、向世界组件注册；不再自动生成铺面。
+	渔夫小屋：可建造、世界唯一（配方侧限制）；不再自动生成铺面。
 ]]
 
 local function LightsOn(inst)
@@ -47,18 +47,6 @@ local function onoccupieddoortask(inst)
 	end
 end
 
-local function StopChildTending(child)
-	if child == nil then
-		return
-	end
-	child._tending_shop = false
-	local shop = child._shop
-	if shop ~= nil and shop:IsValid() and shop.components.ty_fisherman_shop ~= nil then
-		shop.components.ty_fisherman_shop:SetTending(false)
-	end
-	child._shop = nil
-end
-
 local function onoccupied(inst, child)
 	inst.SoundEmitter:PlaySound("dontstarve/pig/pig_in_hut", "pigsound")
 	inst.SoundEmitter:PlaySound("dontstarve/common/pighouse_door")
@@ -67,7 +55,6 @@ local function onoccupied(inst, child)
 		inst.doortask:Cancel()
 	end
 	inst.doortask = inst:DoTaskInTime(1, onoccupieddoortask)
-	StopChildTending(child)
 end
 
 local function onvacate(inst, child)
@@ -78,9 +65,6 @@ local function onvacate(inst, child)
 	inst.SoundEmitter:PlaySound("dontstarve/common/pighouse_door")
 	inst.SoundEmitter:KillSound("pigsound")
 	LightsOff(inst)
-	if child ~= nil and child:HasTag("ty_fisherman") then
-		TheWorld:PushEvent("ty_register_fisherman", child)
-	end
 end
 
 local function onhammered(inst, worker)
@@ -92,7 +76,6 @@ local function onhammered(inst, worker)
 	local child = inst.components.spawner ~= nil and inst.components.spawner.child or nil
 	inst:RemoveComponent("spawner")
 	if child ~= nil then
-		StopChildTending(child)
 		child:Remove()
 	end
 
@@ -155,20 +138,7 @@ local function oninit(inst)
 	end
 end
 
-local function RegisterHouse(inst)
-	TheWorld:PushEvent("ty_register_fisherman_house", inst)
-end
-
-local function onbuilt_fisherman_house(inst)
-	local mgr = TheWorld.components.ty_fisherman_manager
-	if mgr == nil or not mgr:RegisterHouse(inst) then
-		-- 竞态：已有小屋则拆掉新建并退材料
-		if inst.components.lootdropper ~= nil then
-			inst.components.lootdropper:DropLoot()
-		end
-		inst:Remove()
-		return
-	end
+local function onbuilt(inst)
 	inst.SoundEmitter:PlaySound("dontstarve/common/place_structure_wood")
 end
 
@@ -242,11 +212,7 @@ local function MakeHouse(def)
 
 		MakeSnowCovered(inst)
 
-		if def.register_world then
-			inst:ListenForEvent("onbuilt", onbuilt_fisherman_house)
-			-- 读档 / 调试生成：延迟注册
-			inst:DoTaskInTime(0, RegisterHouse)
-		end
+		inst:ListenForEvent("onbuilt", onbuilt)
 
 		inst.inittask = inst:DoTaskInTime(0, oninit)
 
@@ -268,7 +234,6 @@ local fisherman_house = MakeHouse({
 	build = "pig_house",
 	minimap = "pighouse.png",
 	respawn = TUNING.TY_FISHERMAN_HOUSE_RESPAWN,
-	register_world = true,
 	placer = "ty_fisherman_house_placer",
 })
 

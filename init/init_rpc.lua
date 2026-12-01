@@ -5,10 +5,7 @@
 local TY_RPC = "ty"
 
 local LICENSE_SAY = {
-	BUSY = "TY_FISHERMAN_SHOP_LICENSE_BUSY",
-	ALREADY = "TY_FISHERMAN_SHOP_LICENSE_BUSY",
-	NOHOUSE = "TY_FISHERMAN_SHOP_LICENSE_NOHOUSE",
-	TOOFAR = "TY_FISHERMAN_SHOP_LICENSE_TOOFAR",
+	ALREADY = "TY_FISHERMAN_SHOP_LICENSE_ALREADY",
 	NOITEM = "TY_FISHERMAN_SHOP_LICENSE_NOITEM",
 }
 
@@ -20,6 +17,15 @@ local function SayLicenseFail(doer, reason)
 	if key ~= nil and STRINGS[key] ~= nil then
 		doer.components.talker:Say(STRINGS[key])
 	end
+end
+
+local function IsShopOpenHours()
+	local Shop = require("components/ty_fisherman_shop")
+	if Shop.IsWorldOpenHours ~= nil then
+		return Shop.IsWorldOpenHours()
+	end
+	local s = TheWorld.state
+	return s ~= nil and (s.isday or s.isdusk or s.iscaveday or s.iscavedusk)
 end
 
 AddAction("TY_OPEN_FISH_SHOP", STRINGS.ACTIONS.TY_OPEN_FISH_SHOP or "Browse", function(act)
@@ -36,14 +42,10 @@ ACTIONS.TY_OPEN_FISH_SHOP.distance = TUNING.TY_FISHERMAN_SHOP_INTERACT_DIST or 3
 ACTIONS.TY_OPEN_FISH_SHOP.mount_valid = true
 
 AddAction("TY_LICENSE_FISH_SHOP", STRINGS.ACTIONS.TY_LICENSE_FISH_SHOP or "Hang Sign", function(act)
-	if act.target == nil or act.doer == nil then
+	if act.target == nil or act.doer == nil or act.target.components.ty_fisherman_shop == nil then
 		return false
 	end
-	local mgr = TheWorld.components.ty_fisherman_manager
-	if mgr == nil then
-		return false
-	end
-	local ok, reason = mgr:TryLicenseShop(act.target, act.doer)
+	local ok, reason = act.target.components.ty_fisherman_shop:TryLicense(act.doer)
 	if not ok then
 		SayLicenseFail(act.doer, reason)
 		return false
@@ -61,11 +63,11 @@ AddComponentAction("SCENE", "ty_fisherman_shop", function(inst, doer, actions, r
 	end
 	local licensed = inst._licensed ~= nil and inst._licensed:value()
 		or inst:HasTag("ty_shop_licensed")
-	local tending = inst._tending ~= nil and inst._tending:value()
-		or inst:HasTag("ty_shop_tending")
-	if tending then
-		table.insert(actions, ACTIONS.TY_OPEN_FISH_SHOP)
-	elseif not licensed then
+	if licensed then
+		if IsShopOpenHours() then
+			table.insert(actions, ACTIONS.TY_OPEN_FISH_SHOP)
+		end
+	else
 		-- 空手左键也可挂牌（从背包扣电子元件）
 		table.insert(actions, ACTIONS.TY_LICENSE_FISH_SHOP)
 	end

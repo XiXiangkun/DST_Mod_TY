@@ -1,5 +1,5 @@
 --[[
-	渔夫铺面（可建造，可多建；挂牌后渔夫才会来开张）。
+	渔夫铺面（可建造，可多建；挂牌后白天/黄昏可买，不依赖 NPC 站摊）。
 ]]
 
 local assets =
@@ -12,21 +12,15 @@ local prefabs =
 	"collapse_small",
 }
 
-local function OnStartDay(inst)
-	if inst.components.ty_fisherman_shop ~= nil
-		and inst.components.ty_fisherman_shop:IsLicensed() then
-		inst.components.ty_fisherman_shop:RerollStock()
+local function OnOpenHoursStart(inst)
+	if inst.components.ty_fisherman_shop ~= nil then
+		inst.components.ty_fisherman_shop:OnOpenHoursStart()
 	end
 end
 
-local function OnStartDusk(inst)
-	local shop = inst.components.ty_fisherman_shop
-	if shop == nil then
-		return
-	end
-	shop:SetTending(false)
-	if shop:IsLicensed() then
-		shop:ClearStock()
+local function OnNightStart(inst)
+	if inst.components.ty_fisherman_shop ~= nil then
+		inst.components.ty_fisherman_shop:OnNightStart()
 	end
 end
 
@@ -57,13 +51,6 @@ local function onbuilt(inst)
 	inst.SoundEmitter:PlaySound("dontstarve/common/place_structure_wood")
 end
 
-local function GetStallPosition(inst)
-	local x, y, z = inst.Transform:GetWorldPosition()
-	local angle = (inst.Transform:GetRotation() or 0) * DEGREES
-	local d = TUNING.TY_FISHERMAN_SHOP_STALL_DIST or 1.4
-	return Vector3(x + math.cos(angle) * d, y, z - math.sin(angle) * d)
-end
-
 local function fn()
 	local inst = CreateEntity()
 
@@ -85,12 +72,9 @@ local function fn()
 	inst:AddTag("ty_fisherman_shop")
 
 	inst._stock_str = net_string(inst.GUID, "ty_fisherman_shop._stock_str", "ty_shop_stock_dirty")
-	inst._tending = net_bool(inst.GUID, "ty_fisherman_shop._tending", "ty_shop_stock_dirty")
 	inst._licensed = net_bool(inst.GUID, "ty_fisherman_shop._licensed", "ty_shop_stock_dirty")
 
 	inst.entity:SetPristine()
-
-	inst.GetStallPosition = GetStallPosition
 
 	inst:AddComponent("ty_fisherman_shop")
 
@@ -112,10 +96,11 @@ local function fn()
 
 	inst:ListenForEvent("onbuilt", onbuilt)
 
-	inst:WatchWorldState("startday", OnStartDay)
-	inst:WatchWorldState("startcaveday", OnStartDay)
-	inst:WatchWorldState("startdusk", OnStartDusk)
-	inst:WatchWorldState("startcavedusk", OnStartDusk)
+	-- 日出刷货；进夜关店清货（黄昏仍可买）
+	inst:WatchWorldState("startday", OnOpenHoursStart)
+	inst:WatchWorldState("startcaveday", OnOpenHoursStart)
+	inst:WatchWorldState("startnight", OnNightStart)
+	inst:WatchWorldState("startcavenight", OnNightStart)
 
 	return inst
 end

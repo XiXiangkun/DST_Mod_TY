@@ -253,9 +253,11 @@ function TyFishermanShopScreen:OnUpdate(dt)
 		self:Close()
 		return
 	end
-	local tending = self.shop._tending ~= nil and self.shop._tending:value()
-		or self.shop:HasTag("ty_shop_tending")
-	if not tending then
+	local Shop = require("components/ty_fisherman_shop")
+	local open = Shop.IsWorldOpenHours ~= nil and Shop.IsWorldOpenHours()
+	local licensed = self.shop._licensed ~= nil and self.shop._licensed:value()
+		or self.shop:HasTag("ty_shop_licensed")
+	if not licensed or not open then
 		self:Close()
 		return
 	end

@@ -10,10 +10,6 @@ local function CanBuildFishermanHouse(recipe, builder, pt, rotation, prototyper,
 	if FindExistingFishermanHouse() ~= nil then
 		return false, "TY_FISHERMAN_HOUSE_EXISTS"
 	end
-	local mgr = TheWorld.components ~= nil and TheWorld.components.ty_fisherman_manager or nil
-	if mgr ~= nil and mgr:HasHouse() then
-		return false, "TY_FISHERMAN_HOUSE_EXISTS"
-	end
 	return true
 end
 
