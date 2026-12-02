@@ -143,6 +143,22 @@ local function onbuilt(inst)
 	inst.SoundEmitter:PlaySound("dontstarve/common/place_structure_wood")
 end
 
+-- ty_folk_houses 自带完整 snow 贴图/网格。
+-- 不能走 MakeSnowCovered：它会 OverrideSymbol("snow","snow","snow") 换成官方雪，
+-- 再叠到自定义网格上就会贴图错乱；LunarHail 也会再次绑回官方 snow build。
+-- 也不加 SnowCovered，避免引擎/月冰雹路径动到 snow 符号；自行监听积雪显隐。
+local FOLK_HOUSE_SNOW_BUILD = "ty_folk_houses"
+
+local function SyncFolkHouseSnow(inst)
+	inst.AnimState:ClearOverrideSymbol("snow")
+	inst.AnimState:OverrideSymbol("snow", FOLK_HOUSE_SNOW_BUILD, "snow")
+	if TheWorld.state ~= nil and TheWorld.state.issnowcovered then
+		inst.AnimState:Show("snow")
+	else
+		inst.AnimState:Hide("snow")
+	end
+end
+
 local FOLK_HOUSE_ASSETS = {
 	Asset("ANIM", "anim/ty_folk_houses.zip"),
 }
@@ -183,7 +199,8 @@ local function MakeHouse(def)
 		inst:AddTag("structure")
 		inst:AddTag(def.tag or def.name)
 
-		MakeSnowCoveredPristine(inst)
+		SyncFolkHouseSnow(inst)
+		inst:WatchWorldState("issnowcovered", SyncFolkHouseSnow)
 
 		inst.entity:SetPristine()
 
@@ -216,8 +233,6 @@ local function MakeHouse(def)
 
 		inst:AddComponent("inspectable")
 		inst.components.inspectable.getstatus = getstatus
-
-		MakeSnowCovered(inst)
 
 		inst:ListenForEvent("onbuilt", onbuilt)
 
