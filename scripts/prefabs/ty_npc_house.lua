@@ -1,12 +1,17 @@
 --[[
 	NPC 房屋（日出放出、夜晚收回）
+	民房动画：ty_folk_houses（渔夫 idle4 / 村妇 idle2）
 	渔夫小屋：可建造、世界唯一（配方侧限制）；不再自动生成铺面。
 ]]
+
+local function PlayHouseIdle(inst, loop)
+	inst.AnimState:PlayAnimation(inst.house_idle or "idle1", loop ~= false)
+end
 
 local function LightsOn(inst)
 	if not inst.lightson then
 		inst.Light:Enable(true)
-		inst.AnimState:PlayAnimation("lit", true)
+		-- 民房无 lit 动画，仅开灯
 		inst.SoundEmitter:PlaySound("dontstarve/pig/pighut_lighton")
 		inst.lightson = true
 	end
@@ -15,7 +20,7 @@ end
 local function LightsOff(inst)
 	if inst.lightson then
 		inst.Light:Enable(false)
-		inst.AnimState:PlayAnimation("idle", true)
+		PlayHouseIdle(inst, true)
 		inst.SoundEmitter:PlaySound("dontstarve/pig/pighut_lightoff")
 		inst.lightson = false
 	end
@@ -88,12 +93,8 @@ local function onhammered(inst, worker)
 end
 
 local function onhit(inst, worker)
-	inst.AnimState:PlayAnimation("hit")
-	if inst.lightson then
-		inst.AnimState:PushAnimation("lit")
-	else
-		inst.AnimState:PushAnimation("idle")
-	end
+	-- 民房无 hit 动画，敲击时重播 idle
+	PlayHouseIdle(inst, true)
 end
 
 local function OnStartDay(inst)
@@ -142,8 +143,13 @@ local function onbuilt(inst)
 	inst.SoundEmitter:PlaySound("dontstarve/common/place_structure_wood")
 end
 
+local FOLK_HOUSE_ASSETS = {
+	Asset("ANIM", "anim/ty_folk_houses.zip"),
+}
+
 local function MakeHouse(def)
-	local assets = def.assets or {}
+	local assets = def.assets or FOLK_HOUSE_ASSETS
+	local idle = def.idle or "idle1"
 	local prefabs = {
 		def.child,
 		"collapse_big",
@@ -169,9 +175,10 @@ local function MakeHouse(def)
 		inst.Light:Enable(false)
 		inst.Light:SetColour(180 / 255, 195 / 255, 50 / 255)
 
+		inst.house_idle = idle
 		inst.AnimState:SetBank(def.bank)
 		inst.AnimState:SetBuild(def.build)
-		inst.AnimState:PlayAnimation("idle", true)
+		inst.AnimState:PlayAnimation(idle, true)
 
 		inst:AddTag("structure")
 		inst:AddTag(def.tag or def.name)
@@ -221,7 +228,7 @@ local function MakeHouse(def)
 
 	local ret = { Prefab(def.name, fn, assets, prefabs) }
 	if def.placer then
-		table.insert(ret, MakePlacer(def.placer, def.bank, def.build, "idle"))
+		table.insert(ret, MakePlacer(def.placer, def.bank, def.build, idle))
 	end
 	return ret
 end
@@ -230,8 +237,9 @@ local fisherman_house = MakeHouse({
 	name = "ty_fisherman_house",
 	child = "ty_fisherman",
 	tag = "ty_fisherman_house",
-	bank = "pig_house",
-	build = "pig_house",
+	bank = "ty_folk_houses",
+	build = "ty_folk_houses",
+	idle = "idle4",
 	minimap = "pighouse.png",
 	respawn = TUNING.TY_FISHERMAN_HOUSE_RESPAWN,
 	placer = "ty_fisherman_house_placer",
@@ -241,8 +249,9 @@ local farmhouse = MakeHouse({
 	name = "ty_farmhouse",
 	child = "ty_farmwife",
 	tag = "ty_farmhouse",
-	bank = "pig_house",
-	build = "pig_house",
+	bank = "ty_folk_houses",
+	build = "ty_folk_houses",
+	idle = "idle2",
 	minimap = "pighouse.png",
 	respawn = TUNING.TY_FARMHOUSE_RESPAWN,
 })
