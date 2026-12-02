@@ -170,6 +170,11 @@ local function MakeResourceFarm(def)
 		inst._harvestable:set(false)
 		inst:ListenForEvent(def.name .. "_harvestable_dirty", ApplyShowLayer)
 
+		-- evergreen 覆盖包自带 snow 层，默认隐藏；积雪时由 MakeSnowCovered 再显示
+		if def.snow_covered then
+			MakeSnowCoveredPristine(inst)
+		end
+
 		inst.entity:SetPristine()
 
 		if not TheWorld.ismastersim then
@@ -195,6 +200,10 @@ local function MakeResourceFarm(def)
 		-- 不用 pickable 自带 regen / product，由 timer + _picks_left 管
 
 		SetHarvestable(inst, def, false)
+
+		if def.snow_covered then
+			MakeSnowCovered(inst)
+		end
 
 		inst.OnSave = OnSave
 		inst.OnLoad = OnLoad
@@ -230,6 +239,7 @@ local forestfarm = MakeResourceFarm({
 	bank = "ty_forestfarm",
 	build = "ty_forestfarm",
 	override_build = "evergreen_new",
+	snow_covered = true,
 	physics_radius = 1.5,
 	picksound = "dontstarve/wilson/pickup_wood",
 	regen_days_key = "TY_FORESTFARM_REGEN_DAYS",

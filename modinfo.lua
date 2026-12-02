@@ -10,7 +10,7 @@ else
 	TY_LANGUAGE = "en"
 end
 
-name = "归田录"
+name = "归园田居"
 author = "素冥, 你要帮帮威吊"
 version = "1.0.0"
 
@@ -45,6 +45,9 @@ shipwrecked_compatible = false
 client_only_mod = false
 all_clients_require_mod = true
 server_only_mod = false
+
+icon_atlas = "images/modicon.xml"
+icon = "modicon.tex"
 
 server_filter_tags = TY_LANGUAGE == "zh" and { "ty", "归园田居" } or { "ty", "fields" }
 

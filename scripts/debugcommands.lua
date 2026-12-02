@@ -27,6 +27,10 @@
 -- c_ty_pine()            身前生成松树
 -- c_ty_plough()          给予犁 x1
 -- c_ty_turf()            给予石砖 x20
+-- c_ty_turf_tiles()      给予地砖地皮 x20
+-- c_ty_turf_rocky()      给予岩石地皮 x20
+-- c_ty_turf_garden()     给予花园地皮 x20
+-- c_ty_turfs()           三种地皮各给 x20
 -- c_ty_prosperity()      打印当前繁荣度 / 下一解锁
 -- c_ty_prosperity(n)     设置繁荣度
 -- c_ty_prosperity_add(n) 增加繁荣度
@@ -422,6 +426,36 @@ function c_ty_turf(count)
 	local item = c_give("ty_turf", count)
 	print(string.format("[ty] gave ty_turf x%d", count))
 	return item
+end
+
+local function GiveTurf(prefab, count)
+	local player = ConsoleCommandPlayer()
+	if player == nil then
+		return
+	end
+	count = count or 20
+	local item = c_give(prefab, count)
+	print(string.format("[ty] gave %s x%d", prefab, count))
+	return item
+end
+
+function c_ty_turf_tiles(count)
+	return GiveTurf("turf_ty_tiles", count)
+end
+
+function c_ty_turf_rocky(count)
+	return GiveTurf("turf_ty_rocky", count)
+end
+
+function c_ty_turf_garden(count)
+	return GiveTurf("turf_ty_garden", count)
+end
+
+function c_ty_turfs(count)
+	count = count or 20
+	c_ty_turf_tiles(count)
+	c_ty_turf_rocky(count)
+	c_ty_turf_garden(count)
 end
 
 function c_ty_prosperity(n)

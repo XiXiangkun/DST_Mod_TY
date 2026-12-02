@@ -62,6 +62,48 @@ AddRecipe2(
 	{ "STRUCTURES", "DECOR" }
 )
 
+-- 三种可铺地皮（AddTile turf_def 自动生成 turf_ty_*）
+AddRecipe2(
+	"turf_ty_tiles",
+	{
+		Ingredient("cutstone", 1),
+		Ingredient("rocks", 1),
+	},
+	TECH.SCIENCE_ONE,
+	{
+		numtogive = 4,
+		image = "turf_checkerfloor.tex",
+	},
+	{ "DECOR" }
+)
+
+AddRecipe2(
+	"turf_ty_rocky",
+	{
+		Ingredient("rocks", 3),
+	},
+	TECH.SCIENCE_ONE,
+	{
+		numtogive = 4,
+		image = "turf_rocky.tex",
+	},
+	{ "DECOR" }
+)
+
+AddRecipe2(
+	"turf_ty_garden",
+	{
+		Ingredient("poop", 1),
+		Ingredient("log", 1),
+	},
+	TECH.SCIENCE_ONE,
+	{
+		numtogive = 4,
+		image = "turf_deciduous.tex",
+	},
+	{ "DECOR" }
+)
+
 AddRecipe2(
 	"ty_pethouse",
 	{
