@@ -60,7 +60,9 @@ local function fn()
 	inst.entity:AddMiniMapEntity()
 	inst.entity:AddNetwork()
 
-	MakeObstaclePhysics(inst, 0.45)
+	local scale = TUNING.TY_FISHERMAN_SHOP_SCALE or 0.8
+	MakeObstaclePhysics(inst, 0.45 * scale)
+	inst.Transform:SetScale(scale, scale, scale)
 
 	inst.MiniMapEntity:SetIcon("fish.png")
 
@@ -106,4 +108,4 @@ local function fn()
 end
 
 return Prefab("ty_fisherman_shop", fn, assets, prefabs),
-	MakePlacer("ty_fisherman_shop_placer", "ty_fisherman_shop", "ty_fisherman_shop", "idle")
+	MakePlacer("ty_fisherman_shop_placer", "ty_fisherman_shop", "ty_fisherman_shop", "idle", nil, nil, nil, TUNING.TY_FISHERMAN_SHOP_SCALE or 0.8)
