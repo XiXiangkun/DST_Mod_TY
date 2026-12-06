@@ -112,6 +112,20 @@ local TyProsperityBadge = Class(Widget, function(self, owner)
 	self.panel = self.root:AddChild(Widget("ty_prosperity_panel"))
 	self.panel:SetPosition(PANEL_SHOWN:Get())
 
+	-- 整块面板可点，打开介绍页（箭头仍只负责折叠）
+	self.open_btn = self.panel:AddChild(ImageButton("images/global.xml", "square.tex"))
+	self.open_btn:ForceImageSize(150, 150)
+	self.open_btn:SetImageNormalColour(1, 1, 1, 0)
+	self.open_btn:SetImageFocusColour(1, 1, 1, 0)
+	self.open_btn:SetImageSelectedColour(1, 1, 1, 0)
+	self.open_btn:SetImageDisabledColour(1, 1, 1, 0)
+	self.open_btn:SetPosition(0, 0)
+	self.open_btn.scale_on_focus = false
+	self.open_btn:SetOnClick(function()
+		self:OpenIntro()
+	end)
+	self.open_btn:SetHelpTextMessage("")
+
 	self.scale = self.panel:AddChild(UIAnim())
 	local anim = self.scale:GetAnimState()
 	anim:SetBank(BUILD)
@@ -389,6 +403,18 @@ function TyProsperityBadge:Toggle()
 	else
 		self:Expand()
 	end
+end
+
+function TyProsperityBadge:OpenIntro()
+	if TheFrontEnd == nil then
+		return
+	end
+	local active = TheFrontEnd:GetActiveScreen()
+	if active ~= nil and active.name == "TyIntroScreen" then
+		return
+	end
+	local IntroScreen = require("screens/ty_intro_screen")
+	TheFrontEnd:PushScreen(IntroScreen(self.owner))
 end
 
 return TyProsperityBadge

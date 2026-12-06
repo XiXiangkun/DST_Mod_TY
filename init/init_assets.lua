@@ -7,6 +7,9 @@ Assets = {
 	-- 商店UI
 	Asset("ATLAS", "images/ui/ty_shops.xml"),
 	Asset("IMAGE", "images/ui/ty_shops.tex"),
+	-- 介绍页UI
+	Asset("ATLAS", "images/ui/ty_ui.xml"),
+	Asset("IMAGE", "images/ui/ty_ui.tex"),
 	-- 小地图图标
     Asset("IMAGE", "images/ty_minimaps.tex"),
     Asset("ATLAS", "images/ty_minimaps.xml"),
