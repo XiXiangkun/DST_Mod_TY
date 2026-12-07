@@ -8,6 +8,7 @@ local Widget = require "widgets/widget"
 local Text = require "widgets/text"
 local Image = require "widgets/image"
 local ImageButton = require "widgets/imagebutton"
+local UIAnim = require "widgets/uianim"
 local IntroConfig = require "ty_intro_config"
 
 local ATLAS = IntroConfig.atlas or "images/ui/ty_ui.xml"
@@ -111,14 +112,30 @@ local RESIDENTS_TITLE_FLOW_GAP = 12 -- 左侧：标题条 ↔ 流水方框 间�
 local RESIDENTS_LINE_H = GRID_LINE_H
 local RESIDENTS_LINE_W = GRID_LINE_W
 -- ┌ 右侧房屋 + 居民槽 ────────────────────────────────────────
-local RESIDENTS_HOUSE_WIDTH_RATIO = 0.92  -- 房屋宽度占右区宽度比例
-local RESIDENTS_HOUSE_HEIGHT_RATIO = 0.95 -- 房屋高度占上区高度比例上限
+-- 层级（自下而上）：people_background(整块) → house → people_frontend×5
+-- 入住人物最终应夹在 background 与 house 之间；调位阶段先放最顶层方便对齐
+local RESIDENTS_HOUSE_WIDTH_RATIO = 0.92  -- 房屋/底图宽度占右区宽度比例
+local RESIDENTS_HOUSE_HEIGHT_RATIO = 0.95 -- 房屋/底图高度占上区高度比例上限
 local RESIDENTS_HOUSE_ASPECT = 0.72       -- 房屋高/宽 上限（防过高）
 local RESIDENTS_SLOT_COUNT = 5
-local RESIDENTS_SLOT_SIZE = 56            -- people_background 边长
-local RESIDENTS_CLOSE_SIZE = 28           -- 槽内 close 边长
-local RESIDENTS_SLOT_SPAN_RATIO = 0.72    -- 五个槽横向分布宽度占房屋宽
-local RESIDENTS_SLOT_Y_RATIO = 0.12       -- 槽位相对房屋中心的上偏（×房屋高）
+-- people_frontend / close：跟 house 同套尺寸体系（随房屋放缩，保持贴图宽高比）
+-- 图集里 frontend 约 53×148 → 高/宽 ≈ 2.79
+local RESIDENTS_FRONTEND_W_RATIO = 0.12   -- ★ 框宽 = 房屋宽 × 此值
+local RESIDENTS_FRONTEND_ASPECT = 2.79    -- ★ 框高/框宽（非正方形）
+local RESIDENTS_CLOSE_SIZE_RATIO = 0.45   -- close 边长 ≈ 框宽 × 此值
+-- 五框布局（相对房屋中心；+Y 向上；间隔用绝对像素）
+-- 水平：1 ──side── 2 ──mid── 3 ──mid── 4 ──side── 5（中心距，单位 px）
+local RESIDENTS_SLOT_Y_BASE = 40             -- 基准上偏（px，相对房屋中心）
+local RESIDENTS_SLOT_MID_SPACING = 70        -- ★ 中间 3 个彼此间距（2-3、3-4）px
+local RESIDENTS_SLOT_SIDE_SPACING = 100       -- ★ 两端与中间间距（1-2、4-5）px
+local RESIDENTS_SLOT_Y_MID = -20             -- ★ 中间 3 个下沉（px，负=下）
+local RESIDENTS_SLOT_Y_SIDE = -50            -- ★ 两端 1/5 下沉（px，应比 MID 更负）
+-- 预览：第几个槽先放渔夫（1~5）；调好位置后再改回中间层
+local RESIDENTS_PREVIEW_SLOT = 3
+local RESIDENTS_NPC_SCALE = 0.35          -- 槽内渔夫 UIAnim 缩放
+local RESIDENTS_NPC_OFFSET_X = 0          -- 相对槽中心 X（正右）
+local RESIDENTS_NPC_OFFSET_Y = -8         -- 相对槽中心 Y（正上）；偏下就加大
+local RESIDENTS_NPC_ON_TOP = true         -- true=最顶层调位；false=夹在 background 与 house 之间
 -- ┌ 左侧标题 / 流水 ──────────────────────────────────────────
 -- ★ 标题条 vs 流水方框 垂直比例（二者 + TITLE_FLOW_GAP = 左上整列高）
 --   例：0.25 → 标题约 1/4、流水约 3/4；调大标题更高、下方方框更矮
@@ -687,32 +704,112 @@ function TyIntroScreen:_BuildResidentsPage()
 	)
 
 	----------------------------------------------------------------
-	-- 上右：房屋 + 5 个未修缮槽位
+	-- 上右：people_background → (人物) → house → people_frontend×5
 	----------------------------------------------------------------
 	local right = top:AddChild(Widget("residents_right"))
 	right:SetPosition(right_cx, 0)
 
-	local house = right:AddChild(Image(ATLAS, "house.tex"))
 	local house_w = math.min(right_w * RESIDENTS_HOUSE_WIDTH_RATIO, right_w)
 	local house_h = math.min(top_h * RESIDENTS_HOUSE_HEIGHT_RATIO, house_w * RESIDENTS_HOUSE_ASPECT)
+
+	-- 底层：整块 people_background（与 house 同尺寸）
+	local people_bg = right:AddChild(Image(ATLAS, "people_background.tex"))
+	people_bg:SetSize(house_w, house_h)
+	people_bg:SetClickable(false)
+
+	local function MakeFishermanPortrait(parent, x, y)
+		local portrait = parent:AddChild(Widget("npc_portrait"))
+		portrait:SetPosition(x + RESIDENTS_NPC_OFFSET_X, y + RESIDENTS_NPC_OFFSET_Y)
+		local anim = portrait:AddChild(UIAnim())
+		local as = anim:GetAnimState()
+		as:SetBank("wilson")
+		as:SetBuild("ty_w_fisherman")
+		as:PlayAnimation("idle_loop", true)
+		as:AnimateWhilePaused(true)
+		-- 与世界渔夫一致的隐藏层
+		local hides = {
+			"ARM_carry", "HAT", "HAIR_HAT", "HEAD_HAT",
+			"HEAD_HAT_NOHELM", "HEAD_HAT_HELM",
+			"swap_object", "swap_hat", "beard",
+			"hairpigtails", "HAIR_pigtails",
+		}
+		for _, sym in ipairs(hides) do
+			as:Hide(sym)
+		end
+		as:Show("ARM_normal")
+		as:Show("HEAD")
+		anim:SetScale(RESIDENTS_NPC_SCALE)
+		-- FACING_DOWN = 正对镜头；默认侧面是 FACING_RIGHT
+		if anim.SetFacing ~= nil then
+			anim:SetFacing(FACING_DOWN)
+		elseif anim.inst ~= nil and anim.inst.Transform ~= nil then
+			anim.inst.Transform:SetFourFaced()
+			anim.inst.Transform:SetRotation(0)
+		end
+		anim:SetClickable(false)
+		portrait.anim = anim
+		return portrait
+	end
+
+	-- 框尺寸随 house；布局间距/下沉也按房屋比例
+	local frame_w = house_w * RESIDENTS_FRONTEND_W_RATIO
+	local frame_h = frame_w * RESIDENTS_FRONTEND_ASPECT
+	local close_size = frame_w * RESIDENTS_CLOSE_SIZE_RATIO
+	-- 以第 3 槽为中心 X=0；中间用 MID_SPACING，两端用 SIDE_SPACING（绝对 px）
+	local mid_spacing = RESIDENTS_SLOT_MID_SPACING
+	local side_spacing = RESIDENTS_SLOT_SIDE_SPACING
+	local slot_xs = {
+		-(side_spacing + mid_spacing),
+		-mid_spacing,
+		0,
+		mid_spacing,
+		side_spacing + mid_spacing,
+	}
+	local slot_positions = {}
+	for i = 1, RESIDENTS_SLOT_COUNT do
+		local y_sink = (i == 1 or i == RESIDENTS_SLOT_COUNT)
+			and RESIDENTS_SLOT_Y_SIDE
+			or RESIDENTS_SLOT_Y_MID
+		slot_positions[i] = {
+			x = slot_xs[i],
+			y = RESIDENTS_SLOT_Y_BASE + y_sink,
+		}
+	end
+
+	local preview_i = math.max(1, math.min(RESIDENTS_SLOT_COUNT, RESIDENTS_PREVIEW_SLOT or 1))
+	local preview_pos = slot_positions[preview_i]
+
+	-- 中间层人物（定稿层）：目前仅在 RESIDENTS_NPC_ON_TOP=false 时启用
+	if not RESIDENTS_NPC_ON_TOP then
+		MakeFishermanPortrait(right, preview_pos.x, preview_pos.y)
+	end
+
+	-- 次顶层：house（槽位处贴图需透明，人物才透得出来）
+	local house = right:AddChild(Image(ATLAS, "house.tex"))
 	house:SetSize(house_w, house_h)
 	house:SetClickable(false)
 
-	local slot_span = house_w * RESIDENTS_SLOT_SPAN_RATIO
-	local slot_y = house_h * RESIDENTS_SLOT_Y_RATIO
+	-- 最顶层：people_frontend（随 house 放缩，保持宽高比）；空槽放 close
 	for i = 1, RESIDENTS_SLOT_COUNT do
-		local t = (i - 0.5) / RESIDENTS_SLOT_COUNT
-		local sx = -slot_span * 0.5 + t * slot_span
+		local pos = slot_positions[i]
 		local slot = right:AddChild(Widget("resident_slot_" .. i))
-		slot:SetPosition(sx, slot_y)
+		slot:SetPosition(pos.x, pos.y)
 
-		local bg = slot:AddChild(Image(ATLAS, "people_background.tex"))
-		bg:SetSize(RESIDENTS_SLOT_SIZE, RESIDENTS_SLOT_SIZE)
-		bg:SetClickable(false)
+		local frame = slot:AddChild(Image(ATLAS, "people_frontend.tex"))
+		frame:SetSize(frame_w, frame_h)
+		frame:SetClickable(false)
 
-		local close_icon = slot:AddChild(Image(ATLAS, "close.tex"))
-		close_icon:SetSize(RESIDENTS_CLOSE_SIZE, RESIDENTS_CLOSE_SIZE)
-		close_icon:SetClickable(false)
+		local occupied = (i == preview_i)
+		if not occupied then
+			local close_icon = slot:AddChild(Image(ATLAS, "close.tex"))
+			close_icon:SetSize(close_size, close_size)
+			close_icon:SetClickable(false)
+		end
+	end
+
+	-- 调位阶段：人物放最顶层（在 frontend 之上），对齐后再把 RESIDENTS_NPC_ON_TOP 改 false
+	if RESIDENTS_NPC_ON_TOP then
+		MakeFishermanPortrait(right, preview_pos.x, preview_pos.y)
 	end
 
 	----------------------------------------------------------------
