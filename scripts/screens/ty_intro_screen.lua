@@ -112,30 +112,27 @@ local RESIDENTS_TITLE_FLOW_GAP = 12 -- 左侧：标题条 ↔ 流水方框 间�
 local RESIDENTS_LINE_H = GRID_LINE_H
 local RESIDENTS_LINE_W = GRID_LINE_W
 -- ┌ 右侧房屋 + 居民槽 ────────────────────────────────────────
--- 层级（自下而上）：people_background(整块) → house → people_frontend×5
--- 入住人物最终应夹在 background 与 house 之间；调位阶段先放最顶层方便对齐
+-- 层级（自下而上）：people_background → close/人物 → house
 local RESIDENTS_HOUSE_WIDTH_RATIO = 0.92  -- 房屋/底图宽度占右区宽度比例
 local RESIDENTS_HOUSE_HEIGHT_RATIO = 0.95 -- 房屋/底图高度占上区高度比例上限
 local RESIDENTS_HOUSE_ASPECT = 0.72       -- 房屋高/宽 上限（防过高）
 local RESIDENTS_SLOT_COUNT = 5
--- people_frontend / close：跟 house 同套尺寸体系（随房屋放缩，保持贴图宽高比）
--- 图集里 frontend 约 53×148 → 高/宽 ≈ 2.79
-local RESIDENTS_FRONTEND_W_RATIO = 0.12   -- ★ 框宽 = 房屋宽 × 此值
-local RESIDENTS_FRONTEND_ASPECT = 2.79    -- ★ 框高/框宽（非正方形）
-local RESIDENTS_CLOSE_SIZE_RATIO = 0.45   -- close 边长 ≈ 框宽 × 此值
--- 五框布局（相对房屋中心；+Y 向上；间隔用绝对像素）
--- 水平：1 ──side── 2 ──mid── 3 ──mid── 4 ──side── 5（中心距，单位 px）
-local RESIDENTS_SLOT_Y_BASE = 40             -- 基准上偏（px，相对房屋中心）
-local RESIDENTS_SLOT_MID_SPACING = 70        -- ★ 中间 3 个彼此间距（2-3、3-4）px
-local RESIDENTS_SLOT_SIDE_SPACING = 100       -- ★ 两端与中间间距（1-2、4-5）px
+-- close 尺寸随房屋放缩（边长 = 房屋宽 × 此值）
+local RESIDENTS_CLOSE_SIZE_RATIO = 0.05   -- ★ close 边长 / 房屋宽
+-- 五槽布局（相对房屋中心；+X 向右，+Y 向上；间隔用绝对像素）
+-- 水平：1 ──left── 2 ──mid── 3 ──mid── 4 ──right── 5（中心距，单位 px）
+local RESIDENTS_SLOT_X_BASE = 3              -- ★ 基准左右偏（px，相对房屋中心；正=右）
+local RESIDENTS_SLOT_Y_BASE = 40             -- ★ 基准上下偏（px，相对房屋中心；正=上）
+local RESIDENTS_SLOT_MID_SPACING = 77        -- ★ 中间 3 个彼此间距（2-3、3-4）px
+local RESIDENTS_SLOT_LEFT_SPACING = 162      -- ★ 左端间距（1-2）px
+local RESIDENTS_SLOT_RIGHT_SPACING = 160     -- ★ 右端间距（4-5）px
 local RESIDENTS_SLOT_Y_MID = -20             -- ★ 中间 3 个下沉（px，负=下）
-local RESIDENTS_SLOT_Y_SIDE = -50            -- ★ 两端 1/5 下沉（px，应比 MID 更负）
--- 预览：第几个槽先放渔夫（1~5）；调好位置后再改回中间层
+local RESIDENTS_SLOT_Y_SIDE = -170           -- ★ 两端 1/5 下沉（px，应比 MID 更负）
+-- 预览：第几个槽先放渔夫（1~5）
 local RESIDENTS_PREVIEW_SLOT = 3
-local RESIDENTS_NPC_SCALE = 0.35          -- 槽内渔夫 UIAnim 缩放
-local RESIDENTS_NPC_OFFSET_X = 0          -- 相对槽中心 X（正右）
-local RESIDENTS_NPC_OFFSET_Y = -8         -- 相对槽中心 Y（正上）；偏下就加大
-local RESIDENTS_NPC_ON_TOP = true         -- true=最顶层调位；false=夹在 background 与 house 之间
+local RESIDENTS_NPC_SCALE = 0.27             -- 槽内渔夫 UIAnim 缩放
+local RESIDENTS_NPC_OFFSET_X = 0             -- ★ 人物相对槽位中心左右偏（px，正=右）
+local RESIDENTS_NPC_OFFSET_Y = -50           -- ★ 人物相对槽位中心上下偏（px，正=上）
 -- ┌ 左侧标题 / 流水 ──────────────────────────────────────────
 -- ★ 标题条 vs 流水方框 垂直比例（二者 + TITLE_FLOW_GAP = 左上整列高）
 --   例：0.25 → 标题约 1/4、流水约 3/4；调大标题更高、下方方框更矮
@@ -148,14 +145,14 @@ local RESIDENTS_FLOW_TEXT_SIZE = 22
 local RESIDENTS_FLOW_TEXT = "税收 50/分钟"
 -- ┌ 下区升级栏（按钮在方框内部右侧）──────────────────────────
 local RESIDENTS_UPGRADE_INFO = "1级 升级可容纳人数+1"
-local RESIDENTS_UPGRADE_INFO_SIZE = 24
+local RESIDENTS_UPGRADE_INFO_SIZE = 32
 local RESIDENTS_UPGRADE_BOX_HEIGHT_RATIO = 0.85 -- 升级方框高度占下区高度
-local RESIDENTS_UPGRADE_BTN_SCALE = 0.65
+local RESIDENTS_UPGRADE_BTN_SCALE = 0.7
 local RESIDENTS_UPGRADE_BTN_W = LABEL_NATIVE_W * RESIDENTS_UPGRADE_BTN_SCALE
 local RESIDENTS_UPGRADE_BTN_H = LABEL_NATIVE_H * RESIDENTS_UPGRADE_BTN_SCALE
-local RESIDENTS_UPGRADE_ICON_SCALE = 0.55 -- shengji 图标缩放
+local RESIDENTS_UPGRADE_ICON_SCALE = 0.8 -- shengji 图标缩放
 local RESIDENTS_UPGRADE_INNER_PAD = 16    -- 方框内边距（文案左 / 按钮右）
-local RESIDENTS_UPGRADE_INFO_BTN_GAP = 12 -- 方框内：升级文案 ↔ shengji 按钮间距
+local RESIDENTS_UPGRADE_INFO_BTN_GAP = 0 -- 方框内：升级文案 ↔ shengji 按钮间距
 
 ---------------------------------------------------------------------------
 
@@ -704,7 +701,7 @@ function TyIntroScreen:_BuildResidentsPage()
 	)
 
 	----------------------------------------------------------------
-	-- 上右：people_background → (人物) → house → people_frontend×5
+	-- 上右：people_background → close/人物 → house
 	----------------------------------------------------------------
 	local right = top:AddChild(Widget("residents_right"))
 	right:SetPosition(right_cx, 0)
@@ -751,19 +748,17 @@ function TyIntroScreen:_BuildResidentsPage()
 		return portrait
 	end
 
-	-- 框尺寸随 house；布局间距/下沉也按房屋比例
-	local frame_w = house_w * RESIDENTS_FRONTEND_W_RATIO
-	local frame_h = frame_w * RESIDENTS_FRONTEND_ASPECT
-	local close_size = frame_w * RESIDENTS_CLOSE_SIZE_RATIO
-	-- 以第 3 槽为中心 X=0；中间用 MID_SPACING，两端用 SIDE_SPACING（绝对 px）
+	local close_size = house_w * RESIDENTS_CLOSE_SIZE_RATIO
+	-- 以第 3 槽为基准中心；整体再叠 X_BASE / Y_BASE；左右端间距可分开调
 	local mid_spacing = RESIDENTS_SLOT_MID_SPACING
-	local side_spacing = RESIDENTS_SLOT_SIDE_SPACING
+	local left_spacing = RESIDENTS_SLOT_LEFT_SPACING
+	local right_spacing = RESIDENTS_SLOT_RIGHT_SPACING
 	local slot_xs = {
-		-(side_spacing + mid_spacing),
+		-(left_spacing + mid_spacing),
 		-mid_spacing,
 		0,
 		mid_spacing,
-		side_spacing + mid_spacing,
+		right_spacing + mid_spacing,
 	}
 	local slot_positions = {}
 	for i = 1, RESIDENTS_SLOT_COUNT do
@@ -771,46 +766,32 @@ function TyIntroScreen:_BuildResidentsPage()
 			and RESIDENTS_SLOT_Y_SIDE
 			or RESIDENTS_SLOT_Y_MID
 		slot_positions[i] = {
-			x = slot_xs[i],
+			x = RESIDENTS_SLOT_X_BASE + slot_xs[i],
 			y = RESIDENTS_SLOT_Y_BASE + y_sink,
 		}
 	end
 
 	local preview_i = math.max(1, math.min(RESIDENTS_SLOT_COUNT, RESIDENTS_PREVIEW_SLOT or 1))
-	local preview_pos = slot_positions[preview_i]
 
-	-- 中间层人物（定稿层）：目前仅在 RESIDENTS_NPC_ON_TOP=false 时启用
-	if not RESIDENTS_NPC_ON_TOP then
-		MakeFishermanPortrait(right, preview_pos.x, preview_pos.y)
-	end
-
-	-- 次顶层：house（槽位处贴图需透明，人物才透得出来）
-	local house = right:AddChild(Image(ATLAS, "house.tex"))
-	house:SetSize(house_w, house_h)
-	house:SetClickable(false)
-
-	-- 最顶层：people_frontend（随 house 放缩，保持宽高比）；空槽放 close
+	-- 中间层：空槽 close / 有人则人物动画（夹在 background 与 house 之间）
 	for i = 1, RESIDENTS_SLOT_COUNT do
 		local pos = slot_positions[i]
 		local slot = right:AddChild(Widget("resident_slot_" .. i))
 		slot:SetPosition(pos.x, pos.y)
 
-		local frame = slot:AddChild(Image(ATLAS, "people_frontend.tex"))
-		frame:SetSize(frame_w, frame_h)
-		frame:SetClickable(false)
-
-		local occupied = (i == preview_i)
-		if not occupied then
+		if i == preview_i then
+			MakeFishermanPortrait(slot, 0, 0)
+		else
 			local close_icon = slot:AddChild(Image(ATLAS, "close.tex"))
 			close_icon:SetSize(close_size, close_size)
 			close_icon:SetClickable(false)
 		end
 	end
 
-	-- 调位阶段：人物放最顶层（在 frontend 之上），对齐后再把 RESIDENTS_NPC_ON_TOP 改 false
-	if RESIDENTS_NPC_ON_TOP then
-		MakeFishermanPortrait(right, preview_pos.x, preview_pos.y)
-	end
+	-- 顶层：house（槽位处贴图需透明，中间层才透得出来）
+	local house = right:AddChild(Image(ATLAS, "house.tex"))
+	house:SetSize(house_w, house_h)
+	house:SetClickable(false)
 
 	----------------------------------------------------------------
 	-- 下区：整宽升级方框；框内左侧文案、右侧 shengji 按钮
