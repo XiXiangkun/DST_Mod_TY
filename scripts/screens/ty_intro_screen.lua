@@ -8,8 +8,9 @@ local Widget = require "widgets/widget"
 local Text = require "widgets/text"
 local Image = require "widgets/image"
 local ImageButton = require "widgets/imagebutton"
+local IntroConfig = require "ty_intro_config"
 
-local ATLAS = "images/ui/ty_ui.xml"
+local ATLAS = IntroConfig.atlas or "images/ui/ty_ui.xml"
 
 ---------------------------------------------------------------------------
 -- 可调参数（按游戏内效果改这里）
@@ -48,12 +49,13 @@ local SUB_GAP = 8
 local SUB_LEFT_PAD = 30        -- 一级列右缘 → 二级列左缘（跟着 PRIMARY_LEFT_PAD 移动）
 local SUB_TOP_PAD = 65         -- 第一个二级标签顶边距背景顶缘
 local SUB_BG_OFF_TEX = "label_background_2_off.tex"
+local SUB_BG_HOVER_TEX = "label_background_2_hover.tex"
 local SUB_BG_ON_TEX = "label_background_2_on.tex"
+local SUB_LABEL_FOCUS_SCALE = 1.06 -- hover / 选中轻微放大
 
 -- 营造网格（二级列右侧，翻页）
 local GRID_COLS = 4
 local GRID_ROWS_PER_PAGE = 2   -- 每页显示几行
-local GRID_ITEM_COUNT = 12     -- yingzao_0 .. yingzao_11
 -- 单个格子尺寸（可不相等：宽 > 高即为扁长格）
 local GRID_CELL_W = 180
 local GRID_CELL_H = 250
@@ -69,6 +71,75 @@ local GRID_ICON_W = 170
 local GRID_ICON_H = 170
 local GRID_ICON_FOCUS_SCALE = 1.08 -- 悬停放大倍率（相对 GRID_ICON_W/H）
 
+-- 百物网格（一级「百物」右侧，4x5，无顶底横线，可翻页）
+local ITEMS_GRID_COLS = 4
+local ITEMS_GRID_ROWS_PER_PAGE = 5
+local ITEMS_GRID_CELL_W = 160
+local ITEMS_GRID_CELL_H = 100
+local ITEMS_GRID_LINE_H = GRID_LINE_H
+local ITEMS_GRID_LINE_W = GRID_LINE_W
+local ITEMS_GRID_TOP_PAD = GRID_TOP_PAD
+local ITEMS_GRID_PAGE_BOTTOM_PAD = GRID_PAGE_BOTTOM_PAD
+local ITEMS_GRID_PAGE_BTN_GAP = GRID_PAGE_BTN_GAP
+local ITEMS_GRID_PAGE_BTN_SCALE = GRID_PAGE_BTN_SCALE
+local ITEMS_GRID_ICON_W = 90
+local ITEMS_GRID_ICON_H = 90
+local ITEMS_GRID_ICON_FOCUS_SCALE = 1.08
+
+-- 左下角统计（一级标签列下方）
+local STATS_BOTTOM_PAD = 45
+local STATS_ROW_H = 36
+local STATS_ROW_GAP = 6
+local STATS_ICON_SIZE = 32
+local STATS_TEXT_SIZE = 24
+local STATS_ICON_TEXT_GAP = 10
+local STATS_RESIDENT_MAX = 99 -- 居民上限占位，后续接真实上限
+local STATS_COIN_PLACEHOLDER = 0 -- 取不到背包金币时的占位
+
+-- 居民页（一级「居民」右侧整块，无二级列/网格）
+-- ┌ 内容区外边距 ─────────────────────────────────────────────
+local RESIDENTS_LEFT_GAP = 30      -- 一级标签列右缘 → 居民内容区左缘
+local RESIDENTS_RIGHT_PAD = 80     -- 居民内容区右缘 → 背景右内缘
+local RESIDENTS_TOP_PAD = 40       -- 居民内容区顶缘 → 背景顶内缘
+local RESIDENTS_BOTTOM_PAD = 30    -- 居民内容区底缘 → 背景底内缘
+-- ┌ 分区比例与间距 ───────────────────────────────────────────
+-- 上区固定 3/4、下区 1/4；上区内左 1/4、右 3/4
+local RESIDENTS_COL_GAP = -10       -- ★ 上区：左侧面板 ↔ 右侧房屋 的水平间距
+local RESIDENTS_ROW_GAP = 12       -- 上区 ↔ 下区（升级栏）的垂直间距
+local RESIDENTS_TITLE_FLOW_GAP = 12 -- 左侧：标题条 ↔ 流水方框 间距
+-- ┌ 线框 ─────────────────────────────────────────────────────
+local RESIDENTS_LINE_H = GRID_LINE_H
+local RESIDENTS_LINE_W = GRID_LINE_W
+-- ┌ 右侧房屋 + 居民槽 ────────────────────────────────────────
+local RESIDENTS_HOUSE_WIDTH_RATIO = 0.92  -- 房屋宽度占右区宽度比例
+local RESIDENTS_HOUSE_HEIGHT_RATIO = 0.95 -- 房屋高度占上区高度比例上限
+local RESIDENTS_HOUSE_ASPECT = 0.72       -- 房屋高/宽 上限（防过高）
+local RESIDENTS_SLOT_COUNT = 5
+local RESIDENTS_SLOT_SIZE = 56            -- people_background 边长
+local RESIDENTS_CLOSE_SIZE = 28           -- 槽内 close 边长
+local RESIDENTS_SLOT_SPAN_RATIO = 0.72    -- 五个槽横向分布宽度占房屋宽
+local RESIDENTS_SLOT_Y_RATIO = 0.12       -- 槽位相对房屋中心的上偏（×房屋高）
+-- ┌ 左侧标题 / 流水 ──────────────────────────────────────────
+-- ★ 标题条 vs 流水方框 垂直比例（二者 + TITLE_FLOW_GAP = 左上整列高）
+--   例：0.25 → 标题约 1/4、流水约 3/4；调大标题更高、下方方框更矮
+local RESIDENTS_TITLE_RATIO = 0.3
+local RESIDENTS_TITLE_LABEL_H = nil       -- 可选：写死标题高度(px)；非 nil 时优先生效，忽略 TITLE_RATIO
+local RESIDENTS_TITLE_TEXT_SCALE = 0.7    -- guiyuanju 文本贴图缩放
+local RESIDENTS_FLOW_ICON_SIZE = 28       -- 流水区 coin 图标边长
+local RESIDENTS_FLOW_ICON_TEXT_GAP = 8    -- coin ↔ 流水文字间距
+local RESIDENTS_FLOW_TEXT_SIZE = 22
+local RESIDENTS_FLOW_TEXT = "税收 50/分钟"
+-- ┌ 下区升级栏（按钮在方框内部右侧）──────────────────────────
+local RESIDENTS_UPGRADE_INFO = "1级 升级可容纳人数+1"
+local RESIDENTS_UPGRADE_INFO_SIZE = 24
+local RESIDENTS_UPGRADE_BOX_HEIGHT_RATIO = 0.85 -- 升级方框高度占下区高度
+local RESIDENTS_UPGRADE_BTN_SCALE = 0.65
+local RESIDENTS_UPGRADE_BTN_W = LABEL_NATIVE_W * RESIDENTS_UPGRADE_BTN_SCALE
+local RESIDENTS_UPGRADE_BTN_H = LABEL_NATIVE_H * RESIDENTS_UPGRADE_BTN_SCALE
+local RESIDENTS_UPGRADE_ICON_SCALE = 0.55 -- shengji 图标缩放
+local RESIDENTS_UPGRADE_INNER_PAD = 16    -- 方框内边距（文案左 / 按钮右）
+local RESIDENTS_UPGRADE_INFO_BTN_GAP = 12 -- 方框内：升级文案 ↔ shengji 按钮间距
+
 ---------------------------------------------------------------------------
 
 local function GetPrimaryColumnX()
@@ -83,12 +154,129 @@ local function GetGridLeftX()
 	return GetSubColumnX() + SUB_LABEL_W * 0.5 + GRID_LEFT_GAP
 end
 
+-- 居民页内容区（一级标签右侧整块）
+local function GetResidentsContentRect()
+	local left = GetPrimaryColumnX() + PRIMARY_LABEL_W * 0.5 + RESIDENTS_LEFT_GAP
+	local right = BG_W * 0.5 - RESIDENTS_RIGHT_PAD
+	local top = BG_H * 0.5 - RESIDENTS_TOP_PAD
+	local bottom = -BG_H * 0.5 + RESIDENTS_BOTTOM_PAD
+	return {
+		left = left,
+		right = right,
+		top = top,
+		bottom = bottom,
+		w = right - left,
+		h = top - bottom,
+		cx = (left + right) * 0.5,
+		cy = (top + bottom) * 0.5,
+	}
+end
+
+-- 横竖线方框（含顶底外框）；返回以中心为原点的 widget
+local function AddLineBox(parent, w, h)
+	local box = parent:AddChild(Widget("line_box"))
+	local hw = w * 0.5
+	local hh = h * 0.5
+	local span_w = w + RESIDENTS_LINE_W
+
+	local top = box:AddChild(Image(ATLAS, "label_horizontal.tex"))
+	top:SetSize(span_w, RESIDENTS_LINE_H)
+	top:SetPosition(0, hh)
+	top:SetClickable(false)
+
+	local bottom = box:AddChild(Image(ATLAS, "label_horizontal.tex"))
+	bottom:SetSize(span_w, RESIDENTS_LINE_H)
+	bottom:SetPosition(0, -hh)
+	bottom:SetClickable(false)
+
+	local left = box:AddChild(Image(ATLAS, "label_vertical.tex"))
+	left:SetSize(RESIDENTS_LINE_W, h)
+	left:SetPosition(-hw, 0)
+	left:SetClickable(false)
+
+	local right = box:AddChild(Image(ATLAS, "label_vertical.tex"))
+	right:SetSize(RESIDENTS_LINE_W, h)
+	right:SetPosition(hw, 0)
+	right:SetClickable(false)
+
+	box._w = w
+	box._h = h
+	return box
+end
+
+local function GetConstructionSubs()
+	return IntroConfig.constructions or {}
+end
+
+local function GetSubCategory(sub_id)
+	for _, entry in ipairs(GetConstructionSubs()) do
+		if entry.id == sub_id then
+			return entry
+		end
+	end
+	return nil
+end
+
+local function GetSubItems(sub_id)
+	local category = GetSubCategory(sub_id)
+	return (category and category.items) or {}
+end
+
+local function GetGoodsItems()
+	return IntroConfig.items or {}
+end
+
+local function GetWorldProsperity()
+	if TheWorld ~= nil
+		and TheWorld.ismastersim
+		and TheWorld.components.ty_prosperity ~= nil then
+		return TheWorld.components.ty_prosperity:Get()
+	end
+	if TheWorld == nil then
+		return 0
+	end
+	local netvar = TheWorld.net ~= nil and TheWorld.net._ty_prosperity or TheWorld._ty_prosperity
+	if netvar ~= nil then
+		return netvar:value() or 0
+	end
+	return 0
+end
+
+local function GetResidentCount()
+	local count = 0
+	if Ents ~= nil then
+		for _, ent in pairs(Ents) do
+			if ent ~= nil and ent:IsValid() and ent:HasTag("ty_npc") then
+				count = count + 1
+			end
+		end
+	end
+	return count
+end
+
+local function GetPlayerCoinValue(owner)
+	if owner == nil or owner.replica == nil or owner.replica.inventory == nil then
+		return nil
+	end
+	local inv = owner.replica.inventory
+	local ok, count = inv:Has("ty_coin", 1, true)
+	if ok == nil and count == nil then
+		return nil
+	end
+	return count or 0
+end
+
 local function GetItemsPerPage()
 	return GRID_COLS * GRID_ROWS_PER_PAGE
 end
 
-local function GetTotalPages()
-	return math.max(1, math.ceil(GRID_ITEM_COUNT / GetItemsPerPage()))
+local function GetGoodsItemsPerPage()
+	return ITEMS_GRID_COLS * ITEMS_GRID_ROWS_PER_PAGE
+end
+
+local function GetTotalPages(item_count, per_page)
+	per_page = per_page or GetItemsPerPage()
+	return math.max(1, math.ceil((item_count or 0) / per_page))
 end
 
 local function MakeLabelButton(parent, icon_tex, w, h, icon_scale_x, icon_scale_y, bg_tex)
@@ -112,23 +300,44 @@ local function MakeLabelButton(parent, icon_tex, w, h, icon_scale_x, icon_scale_
 	return root
 end
 
+local function ApplySubLabelVisual(label)
+	if label == nil or label.btn == nil then
+		return
+	end
+	local enlarged = label.bg_on or label._hovered
+	local scale = enlarged and SUB_LABEL_FOCUS_SCALE or 1
+	label.btn:ForceImageSize(SUB_LABEL_W * scale, SUB_LABEL_H * scale)
+end
+
 local function SetSubLabelSelected(label, selected)
 	if label == nil or label.btn == nil then
 		return
 	end
-	local tex = selected and SUB_BG_ON_TEX or SUB_BG_OFF_TEX
-	label.btn:SetTextures(ATLAS, tex, tex, tex, tex, tex)
-	label.btn:ForceImageSize(SUB_LABEL_W, SUB_LABEL_H)
 	label.bg_on = selected == true
+	if label.bg_on then
+		label.btn:SetTextures(ATLAS, SUB_BG_ON_TEX, SUB_BG_ON_TEX, SUB_BG_ON_TEX, SUB_BG_ON_TEX, SUB_BG_ON_TEX)
+	else
+		label.btn:SetTextures(
+			ATLAS,
+			SUB_BG_OFF_TEX,
+			SUB_BG_HOVER_TEX,
+			SUB_BG_OFF_TEX,
+			SUB_BG_HOVER_TEX,
+			SUB_BG_OFF_TEX
+		)
+	end
+	ApplySubLabelVisual(label)
 end
 
 local function BuildPageGrid(owner_screen, sub_id, page)
 	local content = Widget("yingzao_page_grid")
+	local items = GetSubItems(sub_id)
+	local item_count = #items
 
 	local items_per_page = GetItemsPerPage()
 	local start_index = (page - 1) * items_per_page
-	local count_on_page = math.min(items_per_page, GRID_ITEM_COUNT - start_index)
-	local rows = math.max(1, math.ceil(count_on_page / GRID_COLS))
+	local count_on_page = math.min(items_per_page, math.max(0, item_count - start_index))
+	local rows = math.max(1, math.ceil(math.max(count_on_page, 1) / GRID_COLS))
 
 	local grid_w = GRID_COLS * GRID_CELL_W
 	local grid_h = rows * GRID_CELL_H
@@ -154,26 +363,94 @@ local function BuildPageGrid(owner_screen, sub_id, page)
 	end
 
 	for slot = 0, count_on_page - 1 do
-		local item_index = start_index + slot
-		local col = slot % GRID_COLS
-		local row = math.floor(slot / GRID_COLS)
-		local cx = grid_left + (col + 0.5) * GRID_CELL_W
-		local cy = grid_top - (row + 0.5) * GRID_CELL_H
-		local tex = string.format("yingzao_%d.tex", item_index)
+		local item_index = start_index + slot + 1 -- lua 1-based
+		local item = items[item_index]
+		if item ~= nil and item.tex ~= nil then
+			local col = slot % GRID_COLS
+			local row = math.floor(slot / GRID_COLS)
+			local cx = grid_left + (col + 0.5) * GRID_CELL_W
+			local cy = grid_top - (row + 0.5) * GRID_CELL_H
 
-		local cell = content:AddChild(ImageButton(ATLAS, tex))
-		cell:ForceImageSize(GRID_ICON_W, GRID_ICON_H)
-		cell:SetPosition(cx, cy)
-		cell.scale_on_focus = false
-		cell:SetOnGainFocus(function()
-			cell:ForceImageSize(GRID_ICON_W * GRID_ICON_FOCUS_SCALE, GRID_ICON_H * GRID_ICON_FOCUS_SCALE)
-		end)
-		cell:SetOnLoseFocus(function()
+			local cell = content:AddChild(ImageButton(ATLAS, item.tex))
 			cell:ForceImageSize(GRID_ICON_W, GRID_ICON_H)
-		end)
-		cell:SetOnClick(function()
-			owner_screen:OpenYingzaoDetail(sub_id, item_index)
-		end)
+			cell:SetPosition(cx, cy)
+			cell.scale_on_focus = false
+			cell:SetOnGainFocus(function()
+				cell:ForceImageSize(GRID_ICON_W * GRID_ICON_FOCUS_SCALE, GRID_ICON_H * GRID_ICON_FOCUS_SCALE)
+			end)
+			cell:SetOnLoseFocus(function()
+				cell:ForceImageSize(GRID_ICON_W, GRID_ICON_H)
+			end)
+			cell:SetOnClick(function()
+				owner_screen:OpenYingzaoDetail(sub_id, item_index)
+			end)
+		end
+	end
+
+	content._grid_w = grid_w
+	content._grid_h = grid_h
+	content._content_w = content_w
+	return content
+end
+
+-- 百物：固定画满 4x5 框线（无顶底横线）；有配置条目时再填格子
+local function BuildGoodsPageGrid(owner_screen, page)
+	local content = Widget("goods_page_grid")
+	local items = GetGoodsItems()
+	local item_count = #items
+	local items_per_page = GetGoodsItemsPerPage()
+	local start_index = (page - 1) * items_per_page
+	local rows = ITEMS_GRID_ROWS_PER_PAGE
+	local cols = ITEMS_GRID_COLS
+
+	local grid_w = cols * ITEMS_GRID_CELL_W
+	local grid_h = rows * ITEMS_GRID_CELL_H
+	local inset_x = ITEMS_GRID_LINE_W * 0.5
+	local content_w = grid_w + ITEMS_GRID_LINE_W
+	local grid_left = inset_x
+	local grid_top = 0
+
+	for r = 1, rows - 1 do
+		local line = content:AddChild(Image(ATLAS, "label_horizontal.tex"))
+		line:SetSize(content_w, ITEMS_GRID_LINE_H)
+		line:SetPosition(content_w * 0.5, grid_top - r * ITEMS_GRID_CELL_H)
+		line:SetClickable(false)
+	end
+
+	for c = 0, cols do
+		local line = content:AddChild(Image(ATLAS, "label_vertical.tex"))
+		line:SetSize(ITEMS_GRID_LINE_W, grid_h)
+		line:SetPosition(grid_left + c * ITEMS_GRID_CELL_W, grid_top - grid_h * 0.5)
+		line:SetClickable(false)
+	end
+
+	local count_on_page = math.min(items_per_page, math.max(0, item_count - start_index))
+	for slot = 0, count_on_page - 1 do
+		local item_index = start_index + slot + 1
+		local item = items[item_index]
+		if item ~= nil and item.tex ~= nil then
+			local col = slot % cols
+			local row = math.floor(slot / cols)
+			local cx = grid_left + (col + 0.5) * ITEMS_GRID_CELL_W
+			local cy = grid_top - (row + 0.5) * ITEMS_GRID_CELL_H
+
+			local cell = content:AddChild(ImageButton(ATLAS, item.tex))
+			cell:ForceImageSize(ITEMS_GRID_ICON_W, ITEMS_GRID_ICON_H)
+			cell:SetPosition(cx, cy)
+			cell.scale_on_focus = false
+			cell:SetOnGainFocus(function()
+				cell:ForceImageSize(
+					ITEMS_GRID_ICON_W * ITEMS_GRID_ICON_FOCUS_SCALE,
+					ITEMS_GRID_ICON_H * ITEMS_GRID_ICON_FOCUS_SCALE
+				)
+			end)
+			cell:SetOnLoseFocus(function()
+				cell:ForceImageSize(ITEMS_GRID_ICON_W, ITEMS_GRID_ICON_H)
+			end)
+			cell:SetOnClick(function()
+				-- 详情页后续再接
+			end)
+		end
 	end
 
 	content._grid_w = grid_w
@@ -215,8 +492,10 @@ local TyIntroScreen = Class(Screen, function(self, owner)
 	self.grid_root = nil
 	self.grid_page = 1
 	self.detail_panel = nil
+	self.stats_root = nil
 
 	self:_BuildPrimaryTabs()
+	self:_BuildStatsPanel()
 	self:SelectPrimary("constructions")
 
 	SetAutopaused(true)
@@ -252,6 +531,70 @@ function TyIntroScreen:_BuildPrimaryTabs()
 	end
 end
 
+function TyIntroScreen:_MakeStatRow(parent, icon_tex, y)
+	local row = parent:AddChild(Widget("stat_row"))
+	row:SetPosition(0, y)
+
+	local icon = row:AddChild(Image(ATLAS, icon_tex))
+	icon:SetSize(STATS_ICON_SIZE, STATS_ICON_SIZE)
+	icon:SetPosition(0, 0)
+	icon:SetClickable(false)
+
+	local text_w = 160
+	local value = row:AddChild(Text(HEADERFONT, STATS_TEXT_SIZE))
+	value:SetHAlign(ANCHOR_LEFT)
+	value:SetVAlign(ANCHOR_MIDDLE)
+	value:SetColour(0.35, 0.28, 0.2, 1)
+	value:SetRegionSize(text_w, STATS_ROW_H)
+	value:EnableWordWrap(false)
+	-- 位置取文字区域中心，使左缘落在图标右侧
+	value:SetPosition(STATS_ICON_SIZE * 0.5 + STATS_ICON_TEXT_GAP + text_w * 0.5, 0)
+	value:SetString("")
+
+	row.icon = icon
+	row.value = value
+	return row
+end
+
+function TyIntroScreen:_BuildStatsPanel()
+	-- 挂在 root 上，切换一级标签时不被 content_root 清掉
+	local root = self.root:AddChild(Widget("stats_panel"))
+	local x = GetPrimaryColumnX() - PRIMARY_LABEL_W * 0.25
+	local row_span = STATS_ROW_H + STATS_ROW_GAP
+	local block_h = STATS_ROW_H * 3 + STATS_ROW_GAP * 2
+	local y = -BG_H * 0.5 + STATS_BOTTOM_PAD + block_h * 0.5
+	root:SetPosition(x, y)
+
+	local top_y = block_h * 0.5 - STATS_ROW_H * 0.5
+	self.stat_bloom = self:_MakeStatRow(root, "bloom.tex", top_y)
+	self.stat_people = self:_MakeStatRow(root, "people.tex", top_y - row_span)
+	self.stat_coin = self:_MakeStatRow(root, "coin.tex", top_y - row_span * 2)
+
+	self.stats_root = root
+	self:RefreshStats()
+end
+
+function TyIntroScreen:RefreshStats()
+	local prosperity = math.floor(tonumber(GetWorldProsperity()) or 0)
+	if self.stat_bloom ~= nil and self.stat_bloom.value ~= nil then
+		self.stat_bloom.value:SetString(tostring(prosperity))
+	end
+
+	local residents = math.floor(tonumber(GetResidentCount()) or 0)
+	if self.stat_people ~= nil and self.stat_people.value ~= nil then
+		self.stat_people.value:SetString(string.format("%d/%d", residents, STATS_RESIDENT_MAX))
+	end
+
+	local coins = GetPlayerCoinValue(self.owner)
+	if coins == nil then
+		coins = STATS_COIN_PLACEHOLDER
+	end
+	coins = math.floor(tonumber(coins) or 0)
+	if self.stat_coin ~= nil and self.stat_coin.value ~= nil then
+		self.stat_coin.value:SetString(tostring(coins))
+	end
+end
+
 function TyIntroScreen:SelectPrimary(id)
 	if self.primary_id == id then
 		return
@@ -268,45 +611,278 @@ function TyIntroScreen:SelectPrimary(id)
 	if id == "constructions" then
 		self:_BuildConstructionsPage()
 	elseif id == "items" then
-		self:_BuildEmptyPage(STRINGS.TY_INTRO_TAB_ITEMS)
-	else
-		self:_BuildEmptyPage(STRINGS.TY_INTRO_TAB_RESIDENTS)
+		self:_BuildItemsPage()
+	elseif id == "residents" then
+		self:_BuildResidentsPage()
 	end
 end
 
-function TyIntroScreen:_BuildEmptyPage(title)
-	local panel = self.content_root:AddChild(Widget("empty_page"))
-	panel:SetPosition(GetGridLeftX() + GRID_COLS * GRID_CELL_W * 0.5, 0)
+function TyIntroScreen:_BuildResidentsPage()
+	local rect = GetResidentsContentRect()
+	local page = self.content_root:AddChild(Widget("residents_page"))
+	page:SetPosition(rect.cx, rect.cy)
+	self.right_panel = page
 
-	local label = panel:AddChild(Text(HEADERFONT, 32))
-	label:SetString(title or "")
-	label:SetPosition(0, BG_H * 0.28)
-	label:SetColour(0.35, 0.28, 0.2, 1)
+	local col_gap = RESIDENTS_COL_GAP
+	local row_gap = RESIDENTS_ROW_GAP
+	local top_h = (rect.h - row_gap) * 0.75
+	local bottom_h = (rect.h - row_gap) * 0.25
+	local top_cy = rect.h * 0.5 - top_h * 0.5
+	local bottom_cy = -rect.h * 0.5 + bottom_h * 0.5
 
-	local tip = panel:AddChild(Text(BODYTEXTFONT, 24))
-	tip:SetString(STRINGS.TY_INTRO_PLACEHOLDER or "")
-	tip:SetPosition(0, 0)
-	tip:SetColour(0.45, 0.38, 0.3, 1)
+	local top = page:AddChild(Widget("residents_top"))
+	top:SetPosition(0, top_cy)
 
-	self.right_panel = panel
+	local left_w = (rect.w - col_gap) * 0.25
+	local right_w = (rect.w - col_gap) * 0.75
+	local left_cx = -rect.w * 0.5 + left_w * 0.5
+	local right_cx = rect.w * 0.5 - right_w * 0.5
+
+	----------------------------------------------------------------
+	-- 上左：标题 + 流水方框
+	----------------------------------------------------------------
+	local left = top:AddChild(Widget("residents_left"))
+	left:SetPosition(left_cx, 0)
+
+	-- 标题/流水高度：优先 TITLE_LABEL_H，否则按 TITLE_RATIO 分割左列
+	local title_h
+	if RESIDENTS_TITLE_LABEL_H ~= nil then
+		title_h = math.min(RESIDENTS_TITLE_LABEL_H, top_h - RESIDENTS_TITLE_FLOW_GAP)
+	else
+		title_h = (top_h - RESIDENTS_TITLE_FLOW_GAP) * RESIDENTS_TITLE_RATIO
+	end
+	local flow_h = top_h - title_h - RESIDENTS_TITLE_FLOW_GAP
+	local title_cy = top_h * 0.5 - title_h * 0.5
+	local flow_cy = -top_h * 0.5 + flow_h * 0.5
+
+	local title = left:AddChild(Widget("residents_title"))
+	title:SetPosition(0, title_cy)
+	local title_bg = title:AddChild(Image(ATLAS, "text_label.tex"))
+	title_bg:SetSize(left_w, title_h)
+	title_bg:SetClickable(false)
+	local title_text = title:AddChild(Image(ATLAS, "guiyuanju.tex"))
+	title_text:SetScale(RESIDENTS_TITLE_TEXT_SCALE)
+	title_text:SetClickable(false)
+
+	local flow = left:AddChild(Widget("residents_flow"))
+	flow:SetPosition(0, flow_cy)
+	AddLineBox(flow, left_w, flow_h)
+
+	local flow_row = flow:AddChild(Widget("flow_row"))
+	flow_row:SetPosition(0, 0)
+	local flow_icon = flow_row:AddChild(Image(ATLAS, "coin.tex"))
+	flow_icon:SetSize(RESIDENTS_FLOW_ICON_SIZE, RESIDENTS_FLOW_ICON_SIZE)
+	flow_icon:SetClickable(false)
+	local flow_label = flow_row:AddChild(Text(BODYTEXTFONT, RESIDENTS_FLOW_TEXT_SIZE))
+	flow_label:SetString(RESIDENTS_FLOW_TEXT)
+	flow_label:SetColour(0.35, 0.28, 0.2, 1)
+	flow_label:SetHAlign(ANCHOR_LEFT)
+	local flow_text_w = math.max(80, left_w - RESIDENTS_FLOW_ICON_SIZE - RESIDENTS_FLOW_ICON_TEXT_GAP - 20)
+	flow_label:SetRegionSize(flow_text_w, RESIDENTS_FLOW_TEXT_SIZE + 8)
+	local flow_total_w = RESIDENTS_FLOW_ICON_SIZE + RESIDENTS_FLOW_ICON_TEXT_GAP + flow_text_w
+	flow_icon:SetPosition(-flow_total_w * 0.5 + RESIDENTS_FLOW_ICON_SIZE * 0.5, 0)
+	flow_label:SetPosition(
+		-flow_total_w * 0.5 + RESIDENTS_FLOW_ICON_SIZE + RESIDENTS_FLOW_ICON_TEXT_GAP + flow_text_w * 0.5,
+		0
+	)
+
+	----------------------------------------------------------------
+	-- 上右：房屋 + 5 个未修缮槽位
+	----------------------------------------------------------------
+	local right = top:AddChild(Widget("residents_right"))
+	right:SetPosition(right_cx, 0)
+
+	local house = right:AddChild(Image(ATLAS, "house.tex"))
+	local house_w = math.min(right_w * RESIDENTS_HOUSE_WIDTH_RATIO, right_w)
+	local house_h = math.min(top_h * RESIDENTS_HOUSE_HEIGHT_RATIO, house_w * RESIDENTS_HOUSE_ASPECT)
+	house:SetSize(house_w, house_h)
+	house:SetClickable(false)
+
+	local slot_span = house_w * RESIDENTS_SLOT_SPAN_RATIO
+	local slot_y = house_h * RESIDENTS_SLOT_Y_RATIO
+	for i = 1, RESIDENTS_SLOT_COUNT do
+		local t = (i - 0.5) / RESIDENTS_SLOT_COUNT
+		local sx = -slot_span * 0.5 + t * slot_span
+		local slot = right:AddChild(Widget("resident_slot_" .. i))
+		slot:SetPosition(sx, slot_y)
+
+		local bg = slot:AddChild(Image(ATLAS, "people_background.tex"))
+		bg:SetSize(RESIDENTS_SLOT_SIZE, RESIDENTS_SLOT_SIZE)
+		bg:SetClickable(false)
+
+		local close_icon = slot:AddChild(Image(ATLAS, "close.tex"))
+		close_icon:SetSize(RESIDENTS_CLOSE_SIZE, RESIDENTS_CLOSE_SIZE)
+		close_icon:SetClickable(false)
+	end
+
+	----------------------------------------------------------------
+	-- 下区：整宽升级方框；框内左侧文案、右侧 shengji 按钮
+	----------------------------------------------------------------
+	local bottom = page:AddChild(Widget("residents_bottom"))
+	bottom:SetPosition(0, bottom_cy)
+
+	local box_w = rect.w
+	local box_h = bottom_h * RESIDENTS_UPGRADE_BOX_HEIGHT_RATIO
+	local upgrade_box = bottom:AddChild(Widget("upgrade_box"))
+	upgrade_box:SetPosition(0, 0)
+	AddLineBox(upgrade_box, box_w, box_h)
+
+	local btn_w = RESIDENTS_UPGRADE_BTN_W
+	local btn_h = math.min(RESIDENTS_UPGRADE_BTN_H, box_h - 8)
+	local inner_pad = RESIDENTS_UPGRADE_INNER_PAD
+	local btn_x = box_w * 0.5 - inner_pad - btn_w * 0.5
+
+	local info_w = box_w - inner_pad * 2 - btn_w - RESIDENTS_UPGRADE_INFO_BTN_GAP
+	local info = upgrade_box:AddChild(Text(HEADERFONT, RESIDENTS_UPGRADE_INFO_SIZE))
+	info:SetString(RESIDENTS_UPGRADE_INFO)
+	info:SetColour(0.35, 0.28, 0.2, 1)
+	info:SetHAlign(ANCHOR_LEFT)
+	info:SetRegionSize(info_w, box_h)
+	info:SetPosition(-box_w * 0.5 + inner_pad + info_w * 0.5, 0)
+
+	local upgrade_btn = upgrade_box:AddChild(ImageButton(ATLAS, SUB_BG_OFF_TEX))
+	upgrade_btn:SetPosition(btn_x, 0)
+	upgrade_btn.scale_on_focus = false
+	upgrade_btn:SetImageNormalColour(1, 1, 1, 1)
+	upgrade_btn:SetImageFocusColour(1, 1, 1, 1)
+	upgrade_btn:SetTextures(
+		ATLAS,
+		SUB_BG_OFF_TEX,
+		SUB_BG_HOVER_TEX,
+		SUB_BG_OFF_TEX,
+		SUB_BG_HOVER_TEX,
+		SUB_BG_OFF_TEX
+	)
+	upgrade_btn:ForceImageSize(btn_w, btn_h)
+	local upgrade_icon = upgrade_btn:AddChild(Image(ATLAS, "shengji.tex"))
+	upgrade_icon:SetScale(RESIDENTS_UPGRADE_ICON_SCALE)
+	upgrade_icon:SetClickable(false)
+	upgrade_btn:SetOnGainFocus(function()
+		upgrade_btn:ForceImageSize(btn_w * SUB_LABEL_FOCUS_SCALE, btn_h * SUB_LABEL_FOCUS_SCALE)
+	end)
+	upgrade_btn:SetOnLoseFocus(function()
+		upgrade_btn:ForceImageSize(btn_w, btn_h)
+	end)
+	upgrade_btn:SetOnClick(function()
+		-- 升级逻辑后续接入
+	end)
+
+	page.upgrade_btn = upgrade_btn
+	page.upgrade_info = info
+	page.flow_label = flow_label
+end
+
+function TyIntroScreen:_BuildItemsPage()
+	local page = self.content_root:AddChild(Widget("items_page"))
+	self.page = page
+	self.right_root = page:AddChild(Widget("right_root"))
+	self.grid_page = 1
+	self:_BuildGoodsGrid()
+end
+
+function TyIntroScreen:_BuildGoodsGrid()
+	if self.right_root == nil then
+		return
+	end
+	self.right_root:KillAllChildren()
+	self.grid_root = nil
+	self.detail_panel = nil
+
+	local root = self.right_root:AddChild(Widget("goods_grid_root"))
+	local left = GetGridLeftX()
+	local top = BG_H * 0.5 - ITEMS_GRID_TOP_PAD
+	root:SetPosition(left, top)
+
+	root.page_content = root:AddChild(Widget("page_content"))
+
+	local page_y = -ITEMS_GRID_ROWS_PER_PAGE * ITEMS_GRID_CELL_H - ITEMS_GRID_PAGE_BOTTOM_PAD
+	local page_cx = (ITEMS_GRID_COLS * ITEMS_GRID_CELL_W + ITEMS_GRID_LINE_W) * 0.5
+
+	root.prev_btn = root:AddChild(ImageButton(
+		"images/quagmire_recipebook.xml",
+		"arrow2_left.tex",
+		"arrow2_left_over.tex",
+		"arrow_left_disabled.tex",
+		"arrow2_left.tex"
+	))
+	root.prev_btn:SetScale(ITEMS_GRID_PAGE_BTN_SCALE)
+	root.prev_btn:SetPosition(page_cx - ITEMS_GRID_PAGE_BTN_GAP, page_y)
+	root.prev_btn:SetOnClick(function()
+		self:SetGoodsPage(self.grid_page - 1)
+	end)
+
+	root.next_btn = root:AddChild(ImageButton(
+		"images/quagmire_recipebook.xml",
+		"arrow2_right.tex",
+		"arrow2_right_over.tex",
+		"arrow_right_disabled.tex",
+		"arrow2_right.tex"
+	))
+	root.next_btn:SetScale(ITEMS_GRID_PAGE_BTN_SCALE)
+	root.next_btn:SetPosition(page_cx + ITEMS_GRID_PAGE_BTN_GAP, page_y)
+	root.next_btn:SetOnClick(function()
+		self:SetGoodsPage(self.grid_page + 1)
+	end)
+
+	root.page_label = root:AddChild(Text(HEADERFONT, 26))
+	root.page_label:SetPosition(page_cx, page_y)
+	root.page_label:SetColour(0.35, 0.28, 0.2, 1)
+
+	self.grid_root = root
+	self.right_panel = root
+	self:_RefreshGoodsPage()
+end
+
+function TyIntroScreen:_RefreshGoodsPage()
+	if self.grid_root == nil then
+		return
+	end
+
+	local total = GetTotalPages(#GetGoodsItems(), GetGoodsItemsPerPage())
+	self.grid_page = math.max(1, math.min(total, self.grid_page))
+
+	self.grid_root.page_content:KillAllChildren()
+	local page_grid = BuildGoodsPageGrid(self, self.grid_page)
+	self.grid_root.page_content:AddChild(page_grid)
+
+	self.grid_root.page_label:SetString(string.format("%d/%d", self.grid_page, total))
+
+	if self.grid_page <= 1 then
+		self.grid_root.prev_btn:Disable()
+	else
+		self.grid_root.prev_btn:Enable()
+	end
+	if self.grid_page >= total then
+		self.grid_root.next_btn:Disable()
+	else
+		self.grid_root.next_btn:Enable()
+	end
+end
+
+function TyIntroScreen:SetGoodsPage(page)
+	local total = GetTotalPages(#GetGoodsItems(), GetGoodsItemsPerPage())
+	page = math.max(1, math.min(total, page))
+	if page == self.grid_page then
+		return
+	end
+	self.grid_page = page
+	self:_RefreshGoodsPage()
 end
 
 function TyIntroScreen:_BuildConstructionsPage()
 	local page = self.content_root:AddChild(Widget("constructions_page"))
 	self.page = page
 
-	local sub_data = {
-		{ id = "shengye", icon = "shengye.tex" },
-		{ id = "shiji", icon = "shiji.tex" },
-		{ id = "anju", icon = "anju.tex" },
-		{ id = "dianjing", icon = "dianjing.tex" },
-	}
-
+	local sub_data = GetConstructionSubs()
 	local x = GetSubColumnX()
 	local start_y = BG_H * 0.5 - SUB_LABEL_H * 0.5 - SUB_TOP_PAD
 
 	self.sub_root = page:AddChild(Widget("sub_tabs"))
+	local first_sub_id = nil
 	for i, entry in ipairs(sub_data) do
+		if first_sub_id == nil then
+			first_sub_id = entry.id
+		end
 		local label = MakeLabelButton(
 			self.sub_root,
 			entry.icon,
@@ -317,6 +893,25 @@ function TyIntroScreen:_BuildConstructionsPage()
 			SUB_BG_OFF_TEX
 		)
 		label:SetPosition(x, start_y - (i - 1) * (SUB_LABEL_H + SUB_GAP))
+		label._hovered = false
+		label.btn:SetImageFocusColour(1, 1, 1, 1)
+		label.btn:SetTextures(
+			ATLAS,
+			SUB_BG_OFF_TEX,
+			SUB_BG_HOVER_TEX,
+			SUB_BG_OFF_TEX,
+			SUB_BG_HOVER_TEX,
+			SUB_BG_OFF_TEX
+		)
+		label.btn:ForceImageSize(SUB_LABEL_W, SUB_LABEL_H)
+		label.btn:SetOnGainFocus(function()
+			label._hovered = true
+			ApplySubLabelVisual(label)
+		end)
+		label.btn:SetOnLoseFocus(function()
+			label._hovered = false
+			ApplySubLabelVisual(label)
+		end)
 		label.btn:SetOnClick(function()
 			self:SelectSub(entry.id)
 		end)
@@ -324,7 +919,9 @@ function TyIntroScreen:_BuildConstructionsPage()
 	end
 
 	self.right_root = page:AddChild(Widget("right_root"))
-	self:SelectSub("shengye", true)
+	if first_sub_id ~= nil then
+		self:SelectSub(first_sub_id, true)
+	end
 end
 
 function TyIntroScreen:_BuildYingzaoGrid(sub_id)
@@ -386,7 +983,7 @@ function TyIntroScreen:_RefreshYingzaoPage()
 		return
 	end
 
-	local total = GetTotalPages()
+	local total = GetTotalPages(#GetSubItems(self.sub_id))
 	self.grid_page = math.max(1, math.min(total, self.grid_page))
 
 	self.grid_root.page_content:KillAllChildren()
@@ -408,7 +1005,7 @@ function TyIntroScreen:_RefreshYingzaoPage()
 end
 
 function TyIntroScreen:SetYingzaoPage(page)
-	local total = GetTotalPages()
+	local total = GetTotalPages(#GetSubItems(self.sub_id))
 	page = math.max(1, math.min(total, page))
 	if page == self.grid_page then
 		return
@@ -435,6 +1032,12 @@ function TyIntroScreen:OpenYingzaoDetail(sub_id, index)
 		return
 	end
 
+	local category = GetSubCategory(sub_id)
+	local item = GetSubItems(sub_id)[index]
+	if item == nil then
+		return
+	end
+
 	if self.grid_root ~= nil then
 		self.grid_root:Hide()
 	end
@@ -448,31 +1051,26 @@ function TyIntroScreen:OpenYingzaoDetail(sub_id, index)
 	local cx = left + GRID_COLS * GRID_CELL_W * 0.5
 	panel:SetPosition(cx, 0)
 
-	local titles = {
-		shengye = STRINGS.TY_INTRO_SUB_SHENGYE,
-		shiji = STRINGS.TY_INTRO_SUB_SHIJI,
-		anju = STRINGS.TY_INTRO_SUB_ANJU,
-		dianjing = STRINGS.TY_INTRO_SUB_DIANJING,
-	}
+	local category_name = (category and category.name) or ""
+	local item_name = item.name or ""
+	local item_desc = item.desc or STRINGS.TY_INTRO_PLACEHOLDER or ""
 
 	local title = panel:AddChild(Text(HEADERFONT, 30))
-	title:SetString(string.format("%s · yingzao_%d", titles[sub_id] or "", index))
+	if category_name ~= "" and item_name ~= "" then
+		title:SetString(string.format("%s · %s", category_name, item_name))
+	else
+		title:SetString(item_name ~= "" and item_name or category_name)
+	end
 	title:SetPosition(0, BG_H * 0.28)
 	title:SetColour(0.35, 0.28, 0.2, 1)
 
-	local anim_placeholder = panel:AddChild(Image("images/global.xml", "square.tex"))
-	anim_placeholder:SetSize(220, 180)
-	anim_placeholder:SetTint(0.55, 0.48, 0.38, 0.55)
-	anim_placeholder:SetPosition(0, 60)
-	anim_placeholder:SetClickable(false)
-
-	local anim_tip = panel:AddChild(Text(BODYTEXTFONT, 20))
-	anim_tip:SetString(STRINGS.TY_INTRO_ANIM_PLACEHOLDER or "[动画占位]")
-	anim_tip:SetPosition(0, 60)
-	anim_tip:SetColour(0.3, 0.25, 0.2, 1)
+	local preview = panel:AddChild(Image(ATLAS, item.tex))
+	preview:SetSize(220, 180)
+	preview:SetPosition(0, 60)
+	preview:SetClickable(false)
 
 	local body = panel:AddChild(Text(BODYTEXTFONT, 22))
-	body:SetString(STRINGS.TY_INTRO_PLACEHOLDER or "")
+	body:SetString(item_desc)
 	body:SetPosition(0, -80)
 	body:SetColour(0.45, 0.38, 0.3, 1)
 
