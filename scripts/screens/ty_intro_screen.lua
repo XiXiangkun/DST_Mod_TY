@@ -60,8 +60,10 @@ local GRID_ROWS_PER_PAGE = 2   -- 每页显示几行
 -- 单个格子尺寸（可不相等：宽 > 高即为扁长格）
 local GRID_CELL_W = 180
 local GRID_CELL_H = 250
-local GRID_LINE_H = 8          -- 横线厚度（仅行间分隔线）
-local GRID_LINE_W = 8          -- 竖线厚度
+-- 线粗：贴图原生厚度 × 比例；仅拉长长度
+local GRID_LINE_THICKNESS_SCALE = 0.9 -- ★ label_horizontal / label_vertical 粗细（1=原图）
+local GRID_LINE_H = nil        -- 横线厚度覆盖（nil=原高×SCALE）
+local GRID_LINE_W = nil        -- 竖线厚度覆盖（nil=原宽×SCALE）
 local GRID_LEFT_GAP = 20       -- 二级列右缘 → 网格左缘
 local GRID_TOP_PAD = 50        -- 网格顶边距背景顶缘
 local GRID_PAGE_BOTTOM_PAD = 30 -- 页码相对背景底缘上移
@@ -77,8 +79,6 @@ local ITEMS_GRID_COLS = 4
 local ITEMS_GRID_ROWS_PER_PAGE = 5
 local ITEMS_GRID_CELL_W = 160
 local ITEMS_GRID_CELL_H = 100
-local ITEMS_GRID_LINE_H = GRID_LINE_H
-local ITEMS_GRID_LINE_W = GRID_LINE_W
 local ITEMS_GRID_TOP_PAD = GRID_TOP_PAD
 local ITEMS_GRID_PAGE_BOTTOM_PAD = GRID_PAGE_BOTTOM_PAD
 local ITEMS_GRID_PAGE_BTN_GAP = GRID_PAGE_BTN_GAP
@@ -109,8 +109,6 @@ local RESIDENTS_COL_GAP = -10       -- ★ 上区：左侧面板 ↔ 右侧房�
 local RESIDENTS_ROW_GAP = 12       -- 上区 ↔ 下区（升级栏）的垂直间距
 local RESIDENTS_TITLE_FLOW_GAP = 12 -- 左侧：标题条 ↔ 流水方框 间距
 -- ┌ 线框 ─────────────────────────────────────────────────────
-local RESIDENTS_LINE_H = GRID_LINE_H
-local RESIDENTS_LINE_W = GRID_LINE_W
 -- ┌ 右侧房屋 + 居民槽 ────────────────────────────────────────
 -- 层级（自下而上）：people_background → close/人物 → house
 local RESIDENTS_HOUSE_WIDTH_RATIO = 0.92  -- 房屋/底图宽度占右区宽度比例
@@ -186,30 +184,70 @@ local function GetResidentsContentRect()
 	}
 end
 
+-- 线贴图原生厚度（从实例 GetSize 缓存）；不强制放大
+local _line_native_w, _line_native_h
+
+local function SizeHorizontalLine(line, length)
+	local nh = GRID_LINE_H
+	if nh == nil then
+		if _line_native_h == nil then
+			local _, h = line:GetSize()
+			_line_native_h = (type(h) == "number" and h > 0) and h or 4
+		end
+		nh = _line_native_h * (GRID_LINE_THICKNESS_SCALE or 1)
+	end
+	line:SetSize(length, nh)
+end
+
+local function SizeVerticalLine(line, length)
+	local nw = GRID_LINE_W
+	if nw == nil then
+		if _line_native_w == nil then
+			local w = line:GetSize()
+			_line_native_w = (type(w) == "number" and w > 0) and w or 4
+		end
+		nw = _line_native_w * (GRID_LINE_THICKNESS_SCALE or 1)
+	end
+	line:SetSize(nw, length)
+end
+
+local function GetLineNativeWidth()
+	if GRID_LINE_W ~= nil then
+		return GRID_LINE_W
+	end
+	if _line_native_w == nil then
+		-- 首次布局前尚未缓存时用保守占位；真正画线时会刷新
+		return 4 * (GRID_LINE_THICKNESS_SCALE or 1)
+	end
+	return _line_native_w * (GRID_LINE_THICKNESS_SCALE or 1)
+end
+
 -- 横竖线方框（含顶底外框）；返回以中心为原点的 widget
 local function AddLineBox(parent, w, h)
 	local box = parent:AddChild(Widget("line_box"))
 	local hw = w * 0.5
 	local hh = h * 0.5
-	local span_w = w + RESIDENTS_LINE_W
+
+	local left = box:AddChild(Image(ATLAS, "label_vertical.tex"))
+	SizeVerticalLine(left, h)
+	local line_w = GetLineNativeWidth()
+	local span_w = w + line_w
 
 	local top = box:AddChild(Image(ATLAS, "label_horizontal.tex"))
-	top:SetSize(span_w, RESIDENTS_LINE_H)
+	SizeHorizontalLine(top, span_w)
 	top:SetPosition(0, hh)
 	top:SetClickable(false)
 
 	local bottom = box:AddChild(Image(ATLAS, "label_horizontal.tex"))
-	bottom:SetSize(span_w, RESIDENTS_LINE_H)
+	SizeHorizontalLine(bottom, span_w)
 	bottom:SetPosition(0, -hh)
 	bottom:SetClickable(false)
 
-	local left = box:AddChild(Image(ATLAS, "label_vertical.tex"))
-	left:SetSize(RESIDENTS_LINE_W, h)
 	left:SetPosition(-hw, 0)
 	left:SetClickable(false)
 
 	local right = box:AddChild(Image(ATLAS, "label_vertical.tex"))
-	right:SetSize(RESIDENTS_LINE_W, h)
+	SizeVerticalLine(right, h)
 	right:SetPosition(hw, 0)
 	right:SetClickable(false)
 
@@ -351,27 +389,37 @@ local function BuildPageGrid(owner_screen, sub_id, page)
 	local items_per_page = GetItemsPerPage()
 	local start_index = (page - 1) * items_per_page
 	local count_on_page = math.min(items_per_page, math.max(0, item_count - start_index))
-	local rows = math.max(1, math.ceil(math.max(count_on_page, 1) / GRID_COLS))
+	-- 内容实际行数（决定要不要画行间横线）
+	local content_rows = math.max(1, math.ceil(math.max(count_on_page, 1) / GRID_COLS))
+	-- 竖线始终按整页行数拉满，避免 ≤5 条时只剩半截
+	local line_rows = GRID_ROWS_PER_PAGE
 
 	local grid_w = GRID_COLS * GRID_CELL_W
-	local grid_h = rows * GRID_CELL_H
-	local inset_x = GRID_LINE_W * 0.5
-	local content_w = grid_w + GRID_LINE_W
-	local grid_left = inset_x
+	local grid_h = line_rows * GRID_CELL_H
 	local grid_top = 0
 
-	-- 仅行间横线（不要顶部 / 底部外框横线）
-	for r = 1, rows - 1 do
+	-- 先画一条竖线以缓存原生宽度，再算 inset
+	local first_v = content:AddChild(Image(ATLAS, "label_vertical.tex"))
+	SizeVerticalLine(first_v, grid_h)
+	local line_w = GetLineNativeWidth()
+	local inset_x = line_w * 0.5
+	local content_w = grid_w + line_w
+	local grid_left = inset_x
+	first_v:SetPosition(grid_left, grid_top - grid_h * 0.5)
+	first_v:SetClickable(false)
+
+	-- 仅行间横线：有第二行内容才加；顶/底外框横线不加
+	for r = 1, content_rows - 1 do
 		local line = content:AddChild(Image(ATLAS, "label_horizontal.tex"))
-		line:SetSize(content_w, GRID_LINE_H)
+		SizeHorizontalLine(line, content_w)
 		line:SetPosition(content_w * 0.5, grid_top - r * GRID_CELL_H)
 		line:SetClickable(false)
 	end
 
-	-- 竖线（含左右外框）
-	for c = 0, GRID_COLS do
+	-- 其余竖线（c=1..COLS）；c=0 已是 first_v
+	for c = 1, GRID_COLS do
 		local line = content:AddChild(Image(ATLAS, "label_vertical.tex"))
-		line:SetSize(GRID_LINE_W, grid_h)
+		SizeVerticalLine(line, grid_h)
 		line:SetPosition(grid_left + c * GRID_CELL_W, grid_top - grid_h * 0.5)
 		line:SetClickable(false)
 	end
@@ -419,21 +467,27 @@ local function BuildGoodsPageGrid(owner_screen, page)
 
 	local grid_w = cols * ITEMS_GRID_CELL_W
 	local grid_h = rows * ITEMS_GRID_CELL_H
-	local inset_x = ITEMS_GRID_LINE_W * 0.5
-	local content_w = grid_w + ITEMS_GRID_LINE_W
-	local grid_left = inset_x
 	local grid_top = 0
+
+	local first_v = content:AddChild(Image(ATLAS, "label_vertical.tex"))
+	SizeVerticalLine(first_v, grid_h)
+	local line_w = GetLineNativeWidth()
+	local inset_x = line_w * 0.5
+	local content_w = grid_w + line_w
+	local grid_left = inset_x
+	first_v:SetPosition(grid_left, grid_top - grid_h * 0.5)
+	first_v:SetClickable(false)
 
 	for r = 1, rows - 1 do
 		local line = content:AddChild(Image(ATLAS, "label_horizontal.tex"))
-		line:SetSize(content_w, ITEMS_GRID_LINE_H)
+		SizeHorizontalLine(line, content_w)
 		line:SetPosition(content_w * 0.5, grid_top - r * ITEMS_GRID_CELL_H)
 		line:SetClickable(false)
 	end
 
-	for c = 0, cols do
+	for c = 1, cols do
 		local line = content:AddChild(Image(ATLAS, "label_vertical.tex"))
-		line:SetSize(ITEMS_GRID_LINE_W, grid_h)
+		SizeVerticalLine(line, grid_h)
 		line:SetPosition(grid_left + c * ITEMS_GRID_CELL_W, grid_top - grid_h * 0.5)
 		line:SetClickable(false)
 	end
@@ -680,7 +734,9 @@ function TyIntroScreen:_BuildResidentsPage()
 
 	local flow = left:AddChild(Widget("residents_flow"))
 	flow:SetPosition(0, flow_cy)
-	AddLineBox(flow, left_w, flow_h)
+	local flow_bg = flow:AddChild(Image(ATLAS, "tax_background.tex"))
+	flow_bg:SetSize(left_w, flow_h)
+	flow_bg:SetClickable(false)
 
 	local flow_row = flow:AddChild(Widget("flow_row"))
 	flow_row:SetPosition(0, 0)
@@ -874,7 +930,7 @@ function TyIntroScreen:_BuildGoodsGrid()
 	root.page_content = root:AddChild(Widget("page_content"))
 
 	local page_y = -ITEMS_GRID_ROWS_PER_PAGE * ITEMS_GRID_CELL_H - ITEMS_GRID_PAGE_BOTTOM_PAD
-	local page_cx = (ITEMS_GRID_COLS * ITEMS_GRID_CELL_W + ITEMS_GRID_LINE_W) * 0.5
+	local page_cx = (ITEMS_GRID_COLS * ITEMS_GRID_CELL_W + GetLineNativeWidth()) * 0.5
 
 	root.prev_btn = root:AddChild(ImageButton(
 		"images/quagmire_recipebook.xml",
@@ -1019,7 +1075,7 @@ function TyIntroScreen:_BuildYingzaoGrid(sub_id)
 	root.page_content = root:AddChild(Widget("page_content"))
 
 	local page_y = -GRID_ROWS_PER_PAGE * GRID_CELL_H - GRID_PAGE_BOTTOM_PAD
-	local page_cx = (GRID_COLS * GRID_CELL_W + GRID_LINE_W) * 0.5
+	local page_cx = (GRID_COLS * GRID_CELL_W + GetLineNativeWidth()) * 0.5
 
 	root.prev_btn = root:AddChild(ImageButton(
 		"images/quagmire_recipebook.xml",
