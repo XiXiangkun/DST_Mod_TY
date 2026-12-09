@@ -1,5 +1,5 @@
 --[[
-	渔夫铺面 RPC / Action
+	渔夫铺面 / NPC 房屋 RPC / Action
 ]]
 
 local TY_RPC = "ty"
@@ -143,4 +143,49 @@ AddClientModRPCHandler(TY_RPC, "FishermanShopForceClose", function(shop)
 			TheFrontEnd:PopScreen(screen)
 		end
 	end
+end)
+
+---------------------------------------------------------------------------
+-- NPC 房屋界面
+---------------------------------------------------------------------------
+
+AddAction("TY_OPEN_NPC_HOUSE", STRINGS.ACTIONS.TY_OPEN_NPC_HOUSE or "View House", function(act)
+	if act.target == nil or act.doer == nil or not act.target:HasTag("ty_npc_house") then
+		return false
+	end
+	if TheWorld.ismastersim then
+		SendModRPCToClient(GetClientModRPC(TY_RPC, "NpcHouseOpen"), act.doer.userid, act.target)
+	end
+	return true
+end)
+
+ACTIONS.TY_OPEN_NPC_HOUSE.priority = 8
+ACTIONS.TY_OPEN_NPC_HOUSE.distance = TUNING.TY_NPC_HOUSE_INTERACT_DIST or 4
+ACTIONS.TY_OPEN_NPC_HOUSE.mount_valid = true
+
+AddComponentAction("SCENE", "inspectable", function(inst, doer, actions, right)
+	if right or not inst:HasTag("ty_npc_house") then
+		return
+	end
+	table.insert(actions, ACTIONS.TY_OPEN_NPC_HOUSE)
+end)
+
+AddStategraphActionHandler("wilson", ActionHandler(ACTIONS.TY_OPEN_NPC_HOUSE, "give"))
+AddStategraphActionHandler("wilson_client", ActionHandler(ACTIONS.TY_OPEN_NPC_HOUSE, "give"))
+
+AddClientModRPCHandler(TY_RPC, "NpcHouseOpen", function(house)
+	if house == nil or not house:IsValid() then
+		return
+	end
+	local player = ThePlayer
+	if player == nil then
+		return
+	end
+	local screen = TheFrontEnd:GetActiveScreen()
+	if screen ~= nil and screen.name == "TyNpcHouseScreen" then
+		screen.house = house
+		return
+	end
+	local HouseScreen = require("screens/ty_npc_house_screen")
+	TheFrontEnd:PushScreen(HouseScreen(player, house))
 end)

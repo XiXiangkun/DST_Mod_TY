@@ -5,7 +5,12 @@
 	- id / icon / name：二级标签本身
 	- items[]：该标签下的营造条目（贴图、名称、介绍）
 
-	新增贴图后在对应 items 里追加一行即可；名称与介绍可随时改。
+	居民（静态名单）：
+	- id：唯一键；网格为 painting.tex 画框 + painting_<id>.tex；左侧立绘 lihui_<id>.tex
+	- name：可选显示名
+	- painting / lihui：可选覆盖贴图名
+
+	新增贴图后在对应 items / residents 里追加一行即可。
 ]]
 
 local ATLAS = "images/ui/ty_ui.xml"
@@ -18,6 +23,12 @@ return {
 	-- 一级「百物」右侧 4x5 网格条目（暂空，后续按贴图追加）
 	items = {
 		-- { id = "xxx", tex = "xxx.tex", name = "名称", desc = "介绍" },
+	},
+
+	-- 一级「居民」右侧 2x3 网格（静态图鉴）
+	residents = {
+		{ id = "libai", name = "李白" },
+		-- { id = "xxx", name = "名称" },
 	},
 
 	-- 一级「营造」下的二级标签及条目

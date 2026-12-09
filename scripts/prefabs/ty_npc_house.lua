@@ -197,6 +197,7 @@ local function MakeHouse(def)
 		inst.AnimState:PlayAnimation(idle, true)
 
 		inst:AddTag("structure")
+		inst:AddTag("ty_npc_house")
 		inst:AddTag(def.tag or def.name)
 
 		SyncFolkHouseSnow(inst)

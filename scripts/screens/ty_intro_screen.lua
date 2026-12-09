@@ -1,6 +1,6 @@
 --[[
 	繁荣度介绍页：
-	背景内侧左侧两列标签 —— 一级 | 二级 | 右侧营造网格（翻页）
+	背景内侧左侧一级标签 —— 营造（二级+网格）/ 百物 / 居民（立绘+隐形网格）
 ]]
 
 local Screen = require "widgets/screen"
@@ -8,7 +8,6 @@ local Widget = require "widgets/widget"
 local Text = require "widgets/text"
 local Image = require "widgets/image"
 local ImageButton = require "widgets/imagebutton"
-local UIAnim = require "widgets/uianim"
 local IntroConfig = require "ty_intro_config"
 
 local ATLAS = IntroConfig.atlas or "images/ui/ty_ui.xml"
@@ -61,7 +60,7 @@ local GRID_ROWS_PER_PAGE = 2   -- 每页显示几行
 local GRID_CELL_W = 180
 local GRID_CELL_H = 250
 -- 线粗：贴图原生厚度 × 比例；仅拉长长度
-local GRID_LINE_THICKNESS_SCALE = 0.9 -- ★ label_horizontal / label_vertical 粗细（1=原图）
+local GRID_LINE_THICKNESS_SCALE = 0.8 -- ★ label_horizontal / label_vertical 粗细（1=原图）
 local GRID_LINE_H = nil        -- 横线厚度覆盖（nil=原高×SCALE）
 local GRID_LINE_W = nil        -- 竖线厚度覆盖（nil=原宽×SCALE）
 local GRID_LEFT_GAP = 20       -- 二级列右缘 → 网格左缘
@@ -97,60 +96,32 @@ local STATS_ICON_TEXT_GAP = 10
 local STATS_RESIDENT_MAX = 99 -- 居民上限占位，后续接真实上限
 local STATS_COIN_PLACEHOLDER = 0 -- 取不到背包金币时的占位
 
--- 居民页（一级「居民」右侧整块，无二级列/网格）
+-- 居民页（一级「居民」右侧整块：左立绘 2 : 右网格 3）
 -- ┌ 内容区外边距 ─────────────────────────────────────────────
 local RESIDENTS_LEFT_GAP = 30      -- 一级标签列右缘 → 居民内容区左缘
 local RESIDENTS_RIGHT_PAD = 80     -- 居民内容区右缘 → 背景右内缘
 local RESIDENTS_TOP_PAD = 40       -- 居民内容区顶缘 → 背景顶内缘
 local RESIDENTS_BOTTOM_PAD = 30    -- 居民内容区底缘 → 背景底内缘
--- ┌ 分区比例与间距 ───────────────────────────────────────────
--- 上区固定 3/4、下区 1/4；上区内左 1/4、右 3/4
-local RESIDENTS_COL_GAP = -10       -- ★ 上区：左侧面板 ↔ 右侧房屋 的水平间距
-local RESIDENTS_ROW_GAP = 12       -- 上区 ↔ 下区（升级栏）的垂直间距
-local RESIDENTS_TITLE_FLOW_GAP = 12 -- 左侧：标题条 ↔ 流水方框 间距
--- ┌ 线框 ─────────────────────────────────────────────────────
--- ┌ 右侧房屋 + 居民槽 ────────────────────────────────────────
--- 层级（自下而上）：people_background → close/人物 → house
-local RESIDENTS_HOUSE_WIDTH_RATIO = 0.92  -- 房屋/底图宽度占右区宽度比例
-local RESIDENTS_HOUSE_HEIGHT_RATIO = 0.95 -- 房屋/底图高度占上区高度比例上限
-local RESIDENTS_HOUSE_ASPECT = 0.72       -- 房屋高/宽 上限（防过高）
-local RESIDENTS_SLOT_COUNT = 5
--- close 尺寸随房屋放缩（边长 = 房屋宽 × 此值）
-local RESIDENTS_CLOSE_SIZE_RATIO = 0.05   -- ★ close 边长 / 房屋宽
--- 五槽布局（相对房屋中心；+X 向右，+Y 向上；间隔用绝对像素）
--- 水平：1 ──left── 2 ──mid── 3 ──mid── 4 ──right── 5（中心距，单位 px）
-local RESIDENTS_SLOT_X_BASE = 3              -- ★ 基准左右偏（px，相对房屋中心；正=右）
-local RESIDENTS_SLOT_Y_BASE = 40             -- ★ 基准上下偏（px，相对房屋中心；正=上）
-local RESIDENTS_SLOT_MID_SPACING = 77        -- ★ 中间 3 个彼此间距（2-3、3-4）px
-local RESIDENTS_SLOT_LEFT_SPACING = 162      -- ★ 左端间距（1-2）px
-local RESIDENTS_SLOT_RIGHT_SPACING = 160     -- ★ 右端间距（4-5）px
-local RESIDENTS_SLOT_Y_MID = -20             -- ★ 中间 3 个下沉（px，负=下）
-local RESIDENTS_SLOT_Y_SIDE = -170           -- ★ 两端 1/5 下沉（px，应比 MID 更负）
--- 预览：第几个槽先放渔夫（1~5）
-local RESIDENTS_PREVIEW_SLOT = 3
-local RESIDENTS_NPC_SCALE = 0.27             -- 槽内渔夫 UIAnim 缩放
-local RESIDENTS_NPC_OFFSET_X = 0             -- ★ 人物相对槽位中心左右偏（px，正=右）
-local RESIDENTS_NPC_OFFSET_Y = -50           -- ★ 人物相对槽位中心上下偏（px，正=上）
--- ┌ 左侧标题 / 流水 ──────────────────────────────────────────
--- ★ 标题条 vs 流水方框 垂直比例（二者 + TITLE_FLOW_GAP = 左上整列高）
---   例：0.25 → 标题约 1/4、流水约 3/4；调大标题更高、下方方框更矮
-local RESIDENTS_TITLE_RATIO = 0.3
-local RESIDENTS_TITLE_LABEL_H = nil       -- 可选：写死标题高度(px)；非 nil 时优先生效，忽略 TITLE_RATIO
-local RESIDENTS_TITLE_TEXT_SCALE = 0.7    -- guiyuanju 文本贴图缩放
-local RESIDENTS_FLOW_ICON_SIZE = 28       -- 流水区 coin 图标边长
-local RESIDENTS_FLOW_ICON_TEXT_GAP = 8    -- coin ↔ 流水文字间距
-local RESIDENTS_FLOW_TEXT_SIZE = 22
-local RESIDENTS_FLOW_TEXT = "税收 50/分钟"
--- ┌ 下区升级栏（按钮在方框内部右侧）──────────────────────────
-local RESIDENTS_UPGRADE_INFO = "1级 升级可容纳人数+1"
-local RESIDENTS_UPGRADE_INFO_SIZE = 32
-local RESIDENTS_UPGRADE_BOX_HEIGHT_RATIO = 0.85 -- 升级方框高度占下区高度
-local RESIDENTS_UPGRADE_BTN_SCALE = 0.7
-local RESIDENTS_UPGRADE_BTN_W = LABEL_NATIVE_W * RESIDENTS_UPGRADE_BTN_SCALE
-local RESIDENTS_UPGRADE_BTN_H = LABEL_NATIVE_H * RESIDENTS_UPGRADE_BTN_SCALE
-local RESIDENTS_UPGRADE_ICON_SCALE = 0.8 -- shengji 图标缩放
-local RESIDENTS_UPGRADE_INNER_PAD = 16    -- 方框内边距（文案左 / 按钮右）
-local RESIDENTS_UPGRADE_INFO_BTN_GAP = 0 -- 方框内：升级文案 ↔ shengji 按钮间距
+-- ┌ 左右分区 ─────────────────────────────────────────────────
+local RESIDENTS_COL_GAP = 20       -- 左立绘区 ↔ 右网格区
+local RESIDENTS_LEFT_RATIO = 3 / 7 -- 左:右 = 3:4
+-- ┌ 左侧立绘 ─────────────────────────────────────────────────
+local RESIDENTS_LIHUI_WIDTH_RATIO = 1
+local RESIDENTS_LIHUI_HEIGHT_RATIO = 0.8
+-- ┌ 右侧隐形网格（2 行 × 3 列，可翻页）──────────────────────
+local RESIDENTS_GRID_COLS = 3
+local RESIDENTS_GRID_ROWS = 2
+local RESIDENTS_GRID_CELL_W = 170
+local RESIDENTS_GRID_CELL_H = 210
+local RESIDENTS_GRID_FRAME_TEX = "painting.tex" -- 格子画框
+local RESIDENTS_GRID_FRAME_W = 150
+local RESIDENTS_GRID_FRAME_H = 190
+local RESIDENTS_GRID_PORTRAIT_W = 130
+local RESIDENTS_GRID_PORTRAIT_H = 170
+local RESIDENTS_GRID_ICON_FOCUS_SCALE = 1.06
+local RESIDENTS_GRID_PAGE_BOTTOM_PAD = 24
+local RESIDENTS_GRID_PAGE_BTN_GAP = 50
+local RESIDENTS_GRID_PAGE_BTN_SCALE = 0.45
 
 ---------------------------------------------------------------------------
 
@@ -276,6 +247,40 @@ end
 
 local function GetGoodsItems()
 	return IntroConfig.items or {}
+end
+
+local function GetResidents()
+	return IntroConfig.residents or {}
+end
+
+local function GetResidentPaintingTex(entry)
+	if entry == nil then
+		return nil
+	end
+	if entry.painting ~= nil then
+		return entry.painting
+	end
+	if entry.id ~= nil then
+		return "painting_" .. entry.id .. ".tex"
+	end
+	return nil
+end
+
+local function GetResidentLihuiTex(entry)
+	if entry == nil then
+		return nil
+	end
+	if entry.lihui ~= nil then
+		return entry.lihui
+	end
+	if entry.id ~= nil then
+		return "lihui_" .. entry.id .. ".tex"
+	end
+	return nil
+end
+
+local function GetResidentsPerPage()
+	return RESIDENTS_GRID_COLS * RESIDENTS_GRID_ROWS
 end
 
 local function GetWorldProsperity()
@@ -675,6 +680,8 @@ function TyIntroScreen:SelectPrimary(id)
 	self.grid_root = nil
 	self.grid_page = 1
 	self.detail_panel = nil
+	self.residents_page = nil
+	self.selected_resident_index = nil
 
 	if id == "constructions" then
 		self:_BuildConstructionsPage()
@@ -690,220 +697,207 @@ function TyIntroScreen:_BuildResidentsPage()
 	local page = self.content_root:AddChild(Widget("residents_page"))
 	page:SetPosition(rect.cx, rect.cy)
 	self.right_panel = page
+	self.residents_page = page
+	self.grid_page = 1
+	self.selected_resident_index = 1
 
 	local col_gap = RESIDENTS_COL_GAP
-	local row_gap = RESIDENTS_ROW_GAP
-	local top_h = (rect.h - row_gap) * 0.75
-	local bottom_h = (rect.h - row_gap) * 0.25
-	local top_cy = rect.h * 0.5 - top_h * 0.5
-	local bottom_cy = -rect.h * 0.5 + bottom_h * 0.5
-
-	local top = page:AddChild(Widget("residents_top"))
-	top:SetPosition(0, top_cy)
-
-	local left_w = (rect.w - col_gap) * 0.25
-	local right_w = (rect.w - col_gap) * 0.75
+	local left_w = (rect.w - col_gap) * RESIDENTS_LEFT_RATIO
+	local right_w = rect.w - col_gap - left_w
 	local left_cx = -rect.w * 0.5 + left_w * 0.5
 	local right_cx = rect.w * 0.5 - right_w * 0.5
 
 	----------------------------------------------------------------
-	-- 上左：标题 + 流水方框
+	-- 左：self_background + 立绘
 	----------------------------------------------------------------
-	local left = top:AddChild(Widget("residents_left"))
+	local left = page:AddChild(Widget("residents_left"))
 	left:SetPosition(left_cx, 0)
 
-	-- 标题/流水高度：优先 TITLE_LABEL_H，否则按 TITLE_RATIO 分割左列
-	local title_h
-	if RESIDENTS_TITLE_LABEL_H ~= nil then
-		title_h = math.min(RESIDENTS_TITLE_LABEL_H, top_h - RESIDENTS_TITLE_FLOW_GAP)
-	else
-		title_h = (top_h - RESIDENTS_TITLE_FLOW_GAP) * RESIDENTS_TITLE_RATIO
-	end
-	local flow_h = top_h - title_h - RESIDENTS_TITLE_FLOW_GAP
-	local title_cy = top_h * 0.5 - title_h * 0.5
-	local flow_cy = -top_h * 0.5 + flow_h * 0.5
+	local self_bg = left:AddChild(Image(ATLAS, "self_background.tex"))
+	self_bg:SetSize(left_w, rect.h)
+	self_bg:SetClickable(false)
 
-	local title = left:AddChild(Widget("residents_title"))
-	title:SetPosition(0, title_cy)
-	local title_bg = title:AddChild(Image(ATLAS, "text_label.tex"))
-	title_bg:SetSize(left_w, title_h)
-	title_bg:SetClickable(false)
-	local title_text = title:AddChild(Image(ATLAS, "guiyuanju.tex"))
-	title_text:SetScale(RESIDENTS_TITLE_TEXT_SCALE)
-	title_text:SetClickable(false)
+	local lihui_w = left_w * RESIDENTS_LIHUI_WIDTH_RATIO
+	local lihui_h = rect.h * RESIDENTS_LIHUI_HEIGHT_RATIO
+	local lihui = left:AddChild(Image(ATLAS, "lihui_libai.tex"))
+	lihui:SetSize(lihui_w, lihui_h)
+	lihui:SetClickable(false)
+	lihui:Hide()
 
-	local flow = left:AddChild(Widget("residents_flow"))
-	flow:SetPosition(0, flow_cy)
-	local flow_bg = flow:AddChild(Image(ATLAS, "tax_background.tex"))
-	flow_bg:SetSize(left_w, flow_h)
-	flow_bg:SetClickable(false)
-
-	local flow_row = flow:AddChild(Widget("flow_row"))
-	flow_row:SetPosition(0, 0)
-	local flow_icon = flow_row:AddChild(Image(ATLAS, "coin.tex"))
-	flow_icon:SetSize(RESIDENTS_FLOW_ICON_SIZE, RESIDENTS_FLOW_ICON_SIZE)
-	flow_icon:SetClickable(false)
-	local flow_label = flow_row:AddChild(Text(BODYTEXTFONT, RESIDENTS_FLOW_TEXT_SIZE))
-	flow_label:SetString(RESIDENTS_FLOW_TEXT)
-	flow_label:SetColour(0.35, 0.28, 0.2, 1)
-	flow_label:SetHAlign(ANCHOR_LEFT)
-	local flow_text_w = math.max(80, left_w - RESIDENTS_FLOW_ICON_SIZE - RESIDENTS_FLOW_ICON_TEXT_GAP - 20)
-	flow_label:SetRegionSize(flow_text_w, RESIDENTS_FLOW_TEXT_SIZE + 8)
-	local flow_total_w = RESIDENTS_FLOW_ICON_SIZE + RESIDENTS_FLOW_ICON_TEXT_GAP + flow_text_w
-	flow_icon:SetPosition(-flow_total_w * 0.5 + RESIDENTS_FLOW_ICON_SIZE * 0.5, 0)
-	flow_label:SetPosition(
-		-flow_total_w * 0.5 + RESIDENTS_FLOW_ICON_SIZE + RESIDENTS_FLOW_ICON_TEXT_GAP + flow_text_w * 0.5,
-		0
-	)
+	page.left = left
+	page.self_bg = self_bg
+	page.lihui = lihui
+	page.lihui_w = lihui_w
+	page.lihui_h = lihui_h
 
 	----------------------------------------------------------------
-	-- 上右：people_background → close/人物 → house
+	-- 右：隐形 2x3 网格 + 翻页
 	----------------------------------------------------------------
-	local right = top:AddChild(Widget("residents_right"))
+	local right = page:AddChild(Widget("residents_right"))
 	right:SetPosition(right_cx, 0)
 
-	local house_w = math.min(right_w * RESIDENTS_HOUSE_WIDTH_RATIO, right_w)
-	local house_h = math.min(top_h * RESIDENTS_HOUSE_HEIGHT_RATIO, house_w * RESIDENTS_HOUSE_ASPECT)
+	local grid_w = RESIDENTS_GRID_COLS * RESIDENTS_GRID_CELL_W
+	local grid_h = RESIDENTS_GRID_ROWS * RESIDENTS_GRID_CELL_H
+	local grid_top = rect.h * 0.5
+	-- 网格整体水平居中于右区
+	local grid_origin_x = -grid_w * 0.5
+	local grid_origin_y = grid_top
 
-	-- 底层：整块 people_background（与 house 同尺寸）
-	local people_bg = right:AddChild(Image(ATLAS, "people_background.tex"))
-	people_bg:SetSize(house_w, house_h)
-	people_bg:SetClickable(false)
+	local grid_root = right:AddChild(Widget("residents_grid_root"))
+	grid_root:SetPosition(0, 0)
+	grid_root.page_content = grid_root:AddChild(Widget("page_content"))
+	grid_root.page_content:SetPosition(grid_origin_x, grid_origin_y)
 
-	local function MakeFishermanPortrait(parent, x, y)
-		local portrait = parent:AddChild(Widget("npc_portrait"))
-		portrait:SetPosition(x + RESIDENTS_NPC_OFFSET_X, y + RESIDENTS_NPC_OFFSET_Y)
-		local anim = portrait:AddChild(UIAnim())
-		local as = anim:GetAnimState()
-		as:SetBank("wilson")
-		as:SetBuild("ty_w_fisherman")
-		as:PlayAnimation("idle_loop", true)
-		as:AnimateWhilePaused(true)
-		-- 与世界渔夫一致的隐藏层
-		local hides = {
-			"ARM_carry", "HAT", "HAIR_HAT", "HEAD_HAT",
-			"HEAD_HAT_NOHELM", "HEAD_HAT_HELM",
-			"swap_object", "swap_hat", "beard",
-			"hairpigtails", "HAIR_pigtails",
-		}
-		for _, sym in ipairs(hides) do
-			as:Hide(sym)
-		end
-		as:Show("ARM_normal")
-		as:Show("HEAD")
-		anim:SetScale(RESIDENTS_NPC_SCALE)
-		-- FACING_DOWN = 正对镜头；默认侧面是 FACING_RIGHT
-		if anim.SetFacing ~= nil then
-			anim:SetFacing(FACING_DOWN)
-		elseif anim.inst ~= nil and anim.inst.Transform ~= nil then
-			anim.inst.Transform:SetFourFaced()
-			anim.inst.Transform:SetRotation(0)
-		end
-		anim:SetClickable(false)
-		portrait.anim = anim
-		return portrait
-	end
+	local page_y = grid_top - grid_h - RESIDENTS_GRID_PAGE_BOTTOM_PAD
+	local page_cx = 0
 
-	local close_size = house_w * RESIDENTS_CLOSE_SIZE_RATIO
-	-- 以第 3 槽为基准中心；整体再叠 X_BASE / Y_BASE；左右端间距可分开调
-	local mid_spacing = RESIDENTS_SLOT_MID_SPACING
-	local left_spacing = RESIDENTS_SLOT_LEFT_SPACING
-	local right_spacing = RESIDENTS_SLOT_RIGHT_SPACING
-	local slot_xs = {
-		-(left_spacing + mid_spacing),
-		-mid_spacing,
-		0,
-		mid_spacing,
-		right_spacing + mid_spacing,
-	}
-	local slot_positions = {}
-	for i = 1, RESIDENTS_SLOT_COUNT do
-		local y_sink = (i == 1 or i == RESIDENTS_SLOT_COUNT)
-			and RESIDENTS_SLOT_Y_SIDE
-			or RESIDENTS_SLOT_Y_MID
-		slot_positions[i] = {
-			x = RESIDENTS_SLOT_X_BASE + slot_xs[i],
-			y = RESIDENTS_SLOT_Y_BASE + y_sink,
-		}
-	end
-
-	local preview_i = math.max(1, math.min(RESIDENTS_SLOT_COUNT, RESIDENTS_PREVIEW_SLOT or 1))
-
-	-- 中间层：空槽 close / 有人则人物动画（夹在 background 与 house 之间）
-	for i = 1, RESIDENTS_SLOT_COUNT do
-		local pos = slot_positions[i]
-		local slot = right:AddChild(Widget("resident_slot_" .. i))
-		slot:SetPosition(pos.x, pos.y)
-
-		if i == preview_i then
-			MakeFishermanPortrait(slot, 0, 0)
-		else
-			local close_icon = slot:AddChild(Image(ATLAS, "close.tex"))
-			close_icon:SetSize(close_size, close_size)
-			close_icon:SetClickable(false)
-		end
-	end
-
-	-- 顶层：house（槽位处贴图需透明，中间层才透得出来）
-	local house = right:AddChild(Image(ATLAS, "house.tex"))
-	house:SetSize(house_w, house_h)
-	house:SetClickable(false)
-
-	----------------------------------------------------------------
-	-- 下区：整宽升级方框；框内左侧文案、右侧 shengji 按钮
-	----------------------------------------------------------------
-	local bottom = page:AddChild(Widget("residents_bottom"))
-	bottom:SetPosition(0, bottom_cy)
-
-	local box_w = rect.w
-	local box_h = bottom_h * RESIDENTS_UPGRADE_BOX_HEIGHT_RATIO
-	local upgrade_box = bottom:AddChild(Widget("upgrade_box"))
-	upgrade_box:SetPosition(0, 0)
-	AddLineBox(upgrade_box, box_w, box_h)
-
-	local btn_w = RESIDENTS_UPGRADE_BTN_W
-	local btn_h = math.min(RESIDENTS_UPGRADE_BTN_H, box_h - 8)
-	local inner_pad = RESIDENTS_UPGRADE_INNER_PAD
-	local btn_x = box_w * 0.5 - inner_pad - btn_w * 0.5
-
-	local info_w = box_w - inner_pad * 2 - btn_w - RESIDENTS_UPGRADE_INFO_BTN_GAP
-	local info = upgrade_box:AddChild(Text(HEADERFONT, RESIDENTS_UPGRADE_INFO_SIZE))
-	info:SetString(RESIDENTS_UPGRADE_INFO)
-	info:SetColour(0.35, 0.28, 0.2, 1)
-	info:SetHAlign(ANCHOR_LEFT)
-	info:SetRegionSize(info_w, box_h)
-	info:SetPosition(-box_w * 0.5 + inner_pad + info_w * 0.5, 0)
-
-	local upgrade_btn = upgrade_box:AddChild(ImageButton(ATLAS, SUB_BG_OFF_TEX))
-	upgrade_btn:SetPosition(btn_x, 0)
-	upgrade_btn.scale_on_focus = false
-	upgrade_btn:SetImageNormalColour(1, 1, 1, 1)
-	upgrade_btn:SetImageFocusColour(1, 1, 1, 1)
-	upgrade_btn:SetTextures(
-		ATLAS,
-		SUB_BG_OFF_TEX,
-		SUB_BG_HOVER_TEX,
-		SUB_BG_OFF_TEX,
-		SUB_BG_HOVER_TEX,
-		SUB_BG_OFF_TEX
-	)
-	upgrade_btn:ForceImageSize(btn_w, btn_h)
-	local upgrade_icon = upgrade_btn:AddChild(Image(ATLAS, "shengji.tex"))
-	upgrade_icon:SetScale(RESIDENTS_UPGRADE_ICON_SCALE)
-	upgrade_icon:SetClickable(false)
-	upgrade_btn:SetOnGainFocus(function()
-		upgrade_btn:ForceImageSize(btn_w * SUB_LABEL_FOCUS_SCALE, btn_h * SUB_LABEL_FOCUS_SCALE)
-	end)
-	upgrade_btn:SetOnLoseFocus(function()
-		upgrade_btn:ForceImageSize(btn_w, btn_h)
-	end)
-	upgrade_btn:SetOnClick(function()
-		-- 升级逻辑后续接入
+	grid_root.prev_btn = grid_root:AddChild(ImageButton(
+		"images/quagmire_recipebook.xml",
+		"arrow2_left.tex",
+		"arrow2_left_over.tex",
+		"arrow_left_disabled.tex",
+		"arrow2_left.tex"
+	))
+	grid_root.prev_btn:SetScale(RESIDENTS_GRID_PAGE_BTN_SCALE)
+	grid_root.prev_btn:SetPosition(page_cx - RESIDENTS_GRID_PAGE_BTN_GAP, page_y)
+	grid_root.prev_btn:SetOnClick(function()
+		self:SetResidentsPage(self.grid_page - 1)
 	end)
 
-	page.upgrade_btn = upgrade_btn
-	page.upgrade_info = info
-	page.flow_label = flow_label
+	grid_root.next_btn = grid_root:AddChild(ImageButton(
+		"images/quagmire_recipebook.xml",
+		"arrow2_right.tex",
+		"arrow2_right_over.tex",
+		"arrow_right_disabled.tex",
+		"arrow2_right.tex"
+	))
+	grid_root.next_btn:SetScale(RESIDENTS_GRID_PAGE_BTN_SCALE)
+	grid_root.next_btn:SetPosition(page_cx + RESIDENTS_GRID_PAGE_BTN_GAP, page_y)
+	grid_root.next_btn:SetOnClick(function()
+		self:SetResidentsPage(self.grid_page + 1)
+	end)
+
+	grid_root.page_label = grid_root:AddChild(Text(HEADERFONT, 26))
+	grid_root.page_label:SetPosition(page_cx, page_y)
+	grid_root.page_label:SetColour(0.35, 0.28, 0.2, 1)
+
+	page.right = right
+	page.grid_root = grid_root
+	page.right_w = right_w
+	self.grid_root = grid_root
+
+	local residents = GetResidents()
+	if #residents > 0 then
+		self.selected_resident_index = 1
+		self:_SetSelectedResident(1)
+	end
+	self:_RefreshResidentsPage()
+end
+
+function TyIntroScreen:_SetSelectedResident(index)
+	local residents = GetResidents()
+	local entry = residents[index]
+	if entry == nil or self.residents_page == nil or self.residents_page.lihui == nil then
+		return
+	end
+
+	self.selected_resident_index = index
+	local lihui_tex = GetResidentLihuiTex(entry)
+	if lihui_tex == nil then
+		self.residents_page.lihui:Hide()
+		return
+	end
+
+	self.residents_page.lihui:SetTexture(ATLAS, lihui_tex)
+	self.residents_page.lihui:SetSize(self.residents_page.lihui_w, self.residents_page.lihui_h)
+	self.residents_page.lihui:Show()
+end
+
+function TyIntroScreen:_BuildResidentsPageGrid(page)
+	local content = Widget("residents_page_grid")
+	local residents = GetResidents()
+	local item_count = #residents
+	local per_page = GetResidentsPerPage()
+	local start_index = (page - 1) * per_page
+	local count_on_page = math.min(per_page, math.max(0, item_count - start_index))
+	local cols = RESIDENTS_GRID_COLS
+
+	for slot = 0, count_on_page - 1 do
+		local item_index = start_index + slot + 1
+		local entry = residents[item_index]
+		local portrait_tex = GetResidentPaintingTex(entry)
+		if entry ~= nil and portrait_tex ~= nil then
+			local col = slot % cols
+			local row = math.floor(slot / cols)
+			local cx = (col + 0.5) * RESIDENTS_GRID_CELL_W
+			local cy = -((row + 0.5) * RESIDENTS_GRID_CELL_H)
+
+			-- 画框 painting + 人物 painting_<id>
+			local cell = content:AddChild(ImageButton(ATLAS, RESIDENTS_GRID_FRAME_TEX))
+			cell:ForceImageSize(RESIDENTS_GRID_FRAME_W, RESIDENTS_GRID_FRAME_H)
+			cell:SetPosition(cx, cy)
+			cell.scale_on_focus = false
+
+			local portrait = cell:AddChild(Image(ATLAS, portrait_tex))
+			portrait:SetSize(RESIDENTS_GRID_PORTRAIT_W, RESIDENTS_GRID_PORTRAIT_H)
+			portrait:SetClickable(false)
+
+			local function ResizeCell(scale)
+				scale = scale or 1
+				cell:ForceImageSize(RESIDENTS_GRID_FRAME_W * scale, RESIDENTS_GRID_FRAME_H * scale)
+				portrait:SetSize(RESIDENTS_GRID_PORTRAIT_W * scale, RESIDENTS_GRID_PORTRAIT_H * scale)
+			end
+
+			cell:SetOnGainFocus(function()
+				ResizeCell(RESIDENTS_GRID_ICON_FOCUS_SCALE)
+			end)
+			cell:SetOnLoseFocus(function()
+				ResizeCell(1)
+			end)
+			cell:SetOnClick(function()
+				self:_SetSelectedResident(item_index)
+			end)
+		end
+	end
+
+	return content
+end
+
+function TyIntroScreen:_RefreshResidentsPage()
+	if self.grid_root == nil or self.grid_root.page_content == nil then
+		return
+	end
+
+	local total = GetTotalPages(#GetResidents(), GetResidentsPerPage())
+	self.grid_page = math.max(1, math.min(total, self.grid_page))
+
+	self.grid_root.page_content:KillAllChildren()
+	self.grid_root.page_content:AddChild(self:_BuildResidentsPageGrid(self.grid_page))
+
+	if self.grid_root.page_label ~= nil then
+		self.grid_root.page_label:SetString(string.format("%d/%d", self.grid_page, total))
+	end
+
+	if self.grid_page <= 1 then
+		self.grid_root.prev_btn:Disable()
+	else
+		self.grid_root.prev_btn:Enable()
+	end
+	if self.grid_page >= total then
+		self.grid_root.next_btn:Disable()
+	else
+		self.grid_root.next_btn:Enable()
+	end
+end
+
+function TyIntroScreen:SetResidentsPage(page)
+	local total = GetTotalPages(#GetResidents(), GetResidentsPerPage())
+	page = math.max(1, math.min(total, page))
+	if page == self.grid_page then
+		return
+	end
+	self.grid_page = page
+	self:_RefreshResidentsPage()
 end
 
 function TyIntroScreen:_BuildItemsPage()
