@@ -189,3 +189,19 @@ AddClientModRPCHandler(TY_RPC, "NpcHouseOpen", function(house)
 	local HouseScreen = require("screens/ty_npc_house_screen")
 	TheFrontEnd:PushScreen(HouseScreen(player, house))
 end)
+
+---------------------------------------------------------------------------
+-- 通用宅 GOHOME：避免默认分支把 NPC Remove()
+---------------------------------------------------------------------------
+
+local _old_gohome = ACTIONS.GOHOME.fn
+ACTIONS.GOHOME.fn = function(act)
+	if act ~= nil
+		and act.target ~= nil
+		and act.target.components ~= nil
+		and act.target.components.ty_house_residents ~= nil then
+		return act.target.components.ty_house_residents:GoHome(act.doer)
+	end
+	return _old_gohome(act)
+end
+

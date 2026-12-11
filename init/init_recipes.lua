@@ -33,6 +33,21 @@ AddRecipe2(
 	{ "STRUCTURES" }
 )
 
+-- 通用民宅（空房，多居民槽位）
+AddRecipe2(
+	"ty_house",
+	{
+		Ingredient("boards", 4),
+		Ingredient("cutstone", 2),
+	},
+	TECH.SCIENCE_ONE,
+	{
+		placer = "ty_house_placer",
+		min_spacing = 2,
+	},
+	{ "STRUCTURES" }
+)
+
 AddRecipe2(
 	"ty_fisherman_shop",
 	{
@@ -114,6 +129,38 @@ AddRecipe2(
 	{
 		placer = "ty_pethouse_placer",
 		min_spacing = 1.5,
+	},
+	{ "STRUCTURES" }
+)
+
+local function FindExistingShuntian()
+	return TheSim:FindFirstEntityWithTag("ty_residence_shuntian")
+end
+
+local function CanBuildShuntian(recipe, builder, pt, rotation, prototyper, skin)
+	if FindExistingShuntian() ~= nil then
+		return false, "TY_RESIDENCE_SHUNTIAN_EXISTS"
+	end
+	return true
+end
+
+local function ShuntianPlacerTest(pt, rot)
+	return FindExistingShuntian() == nil
+end
+
+AddRecipe2(
+	"ty_residence_shuntian",
+	{
+		Ingredient("boards", 8),
+		Ingredient("cutstone", 6),
+		Ingredient("goldnugget", 4),
+	},
+	TECH.SCIENCE_ONE,
+	{
+		placer = "ty_residence_shuntian_placer",
+		min_spacing = 3,
+		canbuild = CanBuildShuntian,
+		testfn = ShuntianPlacerTest,
 	},
 	{ "STRUCTURES" }
 )

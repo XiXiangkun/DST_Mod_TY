@@ -10,6 +10,15 @@ local LEASH_RETURN_DIST = TUNING.TY_FARMWIFE_LEASH_RETURN
 local START_FACE_DIST = TUNING.TY_FARMWIFE_FACE_DIST
 local KEEP_FACE_DIST = TUNING.TY_FARMWIFE_KEEP_FACE_DIST
 
+local function IsActivePeriod(inst)
+	local nocturnal = inst.ty_schedule == "nocturnal"
+	local isday = TheWorld.state.isday
+	if nocturnal then
+		return not isday
+	end
+	return isday
+end
+
 local function HasValidHome(inst)
 	local home = inst.components.homeseeker ~= nil and inst.components.homeseeker.home or nil
 	return home ~= nil and home:IsValid()
@@ -48,7 +57,7 @@ local FarmwifeBrain = Class(Brain, function(self, inst)
 end)
 
 function FarmwifeBrain:OnStart()
-	local day = WhileNode(function() return TheWorld.state.isday end, "IsDay",
+	local active = WhileNode(function() return IsActivePeriod(self.inst) end, "ActivePeriod",
 		PriorityNode({
 			Leash(self.inst, GetHomePos, LEASH_MAX_DIST, LEASH_RETURN_DIST),
 			ChattyNode(self.inst, "TY_FARMWIFE_TALK_LOOKATWILSON",
@@ -56,7 +65,7 @@ function FarmwifeBrain:OnStart()
 			Wander(self.inst, GetHomePos, MAX_WANDER_DIST),
 		}, .5))
 
-	local night = WhileNode(function() return not TheWorld.state.isday end, "IsNight",
+	local rest = WhileNode(function() return not IsActivePeriod(self.inst) end, "RestPeriod",
 		PriorityNode({
 			ChattyNode(self.inst, "TY_FARMWIFE_TALK_GO_HOME",
 				DoAction(self.inst, GoHomeAction, "go home", true)),
@@ -64,8 +73,8 @@ function FarmwifeBrain:OnStart()
 		}, 1))
 
 	local root = PriorityNode({
-		day,
-		night,
+		active,
+		rest,
 	}, .5)
 
 	self.bt = BT(self.inst, root)

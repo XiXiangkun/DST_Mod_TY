@@ -14,12 +14,18 @@
 -- c_ty_rice(5)           脚下生成对应期成熟水稻（可采）
 -- c_ty_rice(5, 1)        脚下生成对应期指定阶段 1~5
 -- c_ty_fisherman_house() 身前放置渔夫小屋（世界唯一，会向世界组件注册）
+-- c_ty_house()           身前放置通用民宅（空房）
+-- c_ty_house_upgrade([n])附近民宅升级；默认 +1，可传目标等级
+-- c_ty_house_assign([slot],[prefab]) 附近空槽塞人（默认渔夫 / 首个空槽）
+-- c_ty_house_info()      打印附近民宅等级/槽位
 -- c_ty_fisherman_shop()  身前放置铺面（未挂牌）
 -- c_ty_license_shop()    给附近最近铺面强制挂牌（调试，不耗电子元件）
 -- c_ty_fisherman()       身前生成渔夫（wilson + ty_w_fisherman，不挂小屋）
 -- c_ty_farmhouse()       身前放置农家（白天会放出农妇）
+
 -- c_ty_tugou()           身前生成大黄狗
 -- c_ty_pethouse()        身前放置狗屋
+-- c_ty_shuntian()        身前放置顺天府
 -- c_ty_mine()            身前生成矿场（默认不可采，2 天后可采）
 -- c_ty_forestfarm()      身前生成林场（默认不可采，2 天后可采）
 -- c_ty_peachtree()       身前生成桃树
@@ -248,6 +254,96 @@ function c_ty_fisherman_house()
 	print("[ty] spawned ty_fisherman_house")
 end
 
+local function FindNearbyTyHouse(range)
+	local player = ConsoleCommandPlayer()
+	if player == nil then
+		return nil
+	end
+	return FindEntity(player, range or 12, nil, { "ty_house" })
+end
+
+function c_ty_house()
+	local player = ConsoleCommandPlayer()
+	if player == nil then
+		return
+	end
+	local x, y, z = player.Transform:GetWorldPosition()
+	local angle = (player.Transform:GetRotation() or 0) * DEGREES
+	local house = SpawnPrefab("ty_house")
+	if house == nil then
+		print("[ty] failed to spawn ty_house")
+		return
+	end
+	house.Transform:SetPosition(x + math.cos(angle) * 3, 0, z - math.sin(angle) * 3)
+	print("[ty] spawned ty_house (empty)")
+end
+
+function c_ty_house_upgrade(level_or_delta)
+	local house = FindNearbyTyHouse()
+	if house == nil or house.components.ty_house_residents == nil then
+		print("[ty] no ty_house nearby")
+		return
+	end
+	local residents = house.components.ty_house_residents
+	local arg = tonumber(level_or_delta)
+	local new_level
+	if arg == nil then
+		new_level = residents:Upgrade(1)
+	elseif arg >= 1 and arg <= 5 then
+		new_level = residents:SetLevel(arg)
+	else
+		new_level = residents:Upgrade(arg)
+	end
+	print(string.format("[ty] house level -> %d", new_level))
+end
+
+
+function c_ty_house_assign(slot, prefab_name)
+	local house = FindNearbyTyHouse()
+	if house == nil or house.components.ty_house_residents == nil then
+		print("[ty] no ty_house nearby")
+		return
+	end
+	prefab_name = prefab_name or "ty_fisherman"
+	local npc = SpawnPrefab(prefab_name)
+	if npc == nil then
+		print("[ty] failed to spawn " .. tostring(prefab_name))
+		return
+	end
+	local ok, reason = house.components.ty_house_residents:Assign(npc, slot)
+	if not ok then
+		npc:Remove()
+		print("[ty] assign failed: " .. tostring(reason))
+		return
+	end
+	local used = house.components.ty_house_residents:FindSlotOf(npc)
+	print(string.format("[ty] assigned %s to slot %d", prefab_name, used or -1))
+end
+
+function c_ty_house_info()
+	local house = FindNearbyTyHouse()
+	if house == nil or house.components.ty_house_residents == nil then
+		print("[ty] no ty_house nearby")
+		return
+	end
+	local residents = house.components.ty_house_residents
+	local level = residents:GetLevel()
+	print(string.format("[ty] house level=%d residents=%d", level, residents:CountResidents()))
+	for i = 1, residents:GetSlotCount() do
+		local unlocked = residents:IsSlotUnlocked(i)
+		local npc = residents:GetResident(i)
+		local home = npc ~= nil and residents:IsResidentHome(npc)
+		print(string.format(
+			"  slot %d: %s  npc=%s  home=%s  schedule=%s",
+			i,
+			unlocked and "UNLOCKED" or "locked",
+			npc ~= nil and npc.prefab or "-",
+			tostring(home),
+			npc ~= nil and tostring(npc.ty_schedule or "diurnal") or "-"
+		))
+	end
+end
+
 function c_ty_fisherman_shop()
 	local player = ConsoleCommandPlayer()
 	if player == nil then
@@ -352,6 +448,22 @@ function c_ty_pethouse()
 	end
 	house.Transform:SetPosition(x + math.cos(angle) * 3, 0, z - math.sin(angle) * 3)
 	print("[ty] spawned ty_pethouse")
+end
+
+function c_ty_shuntian()
+	local player = ConsoleCommandPlayer()
+	if player == nil then
+		return
+	end
+	local x, y, z = player.Transform:GetWorldPosition()
+	local angle = (player.Transform:GetRotation() or 0) * DEGREES
+	local house = SpawnPrefab("ty_residence_shuntian")
+	if house == nil then
+		print("[ty] failed to spawn ty_residence_shuntian")
+		return
+	end
+	house.Transform:SetPosition(x + math.cos(angle) * 4, 0, z - math.sin(angle) * 4)
+	print("[ty] spawned ty_residence_shuntian")
 end
 
 

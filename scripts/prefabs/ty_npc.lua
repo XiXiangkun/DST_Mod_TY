@@ -77,6 +77,9 @@ local function MakeNPC(def)
 		inst:AddComponent("knownlocations")
 		inst:AddComponent("inspectable")
 
+		-- diurnal=昼出夜归 / nocturnal=夜出昼归；宅子只读此字段
+		inst.ty_schedule = def.schedule or "diurnal"
+
 		inst:SetStateGraph(def.sg)
 		inst:SetBrain(require(def.brain))
 
@@ -96,6 +99,7 @@ return MakeNPC({
 	tag = "ty_fisherman",
 	bank = "wilson",
 	build = "ty_w_fisherman",
+	schedule = "diurnal",
 	hide = {
 		"ARM_carry",
 		"HAT",
@@ -123,6 +127,7 @@ MakeNPC({
 	tag = "ty_farmwife",
 	bank = "ty_npc_farmer_2_bank",
 	build = "ty_npc_farmer_2_build",
+	schedule = "diurnal",
 	hide = { "swap_hat", "swap_object", "arm_carry" },
 	assets = {
 		Asset("ANIM", "anim/ty_npc_farmer_2_build.zip"),

@@ -59,7 +59,6 @@ local SLOT_RIGHT_SPACING = 160
 local SLOT_Y_MID = -20
 local SLOT_Y_SIDE = -170
 
-local PREVIEW_SLOT = 3
 local NPC_SCALE = 0.27
 local NPC_OFFSET_X = 0
 local NPC_OFFSET_Y = -50
@@ -72,7 +71,6 @@ local FLOW_ICON_TEXT_GAP = 8
 local FLOW_TEXT_SIZE = 22
 local FLOW_TEXT = "税收 50/分钟"
 
-local UPGRADE_INFO = "1级 升级可容纳人数+1"
 local UPGRADE_INFO_SIZE = 32
 local UPGRADE_BOX_HEIGHT_RATIO = 0.85
 local UPGRADE_BTN_SCALE = 0.7
@@ -82,8 +80,100 @@ local UPGRADE_ICON_SCALE = 0.8
 local UPGRADE_INNER_PAD = 16
 local UPGRADE_INFO_BTN_GAP = 0
 
+-- 与 ty_house_residents.LEVEL_UNLOCKED_SLOTS 保持一致
+local LEVEL_UNLOCKED_SLOTS = {
+	[1] = { [1] = true, [3] = true },
+	[2] = { [1] = true, [2] = true, [3] = true },
+	[3] = { [1] = true, [2] = true, [3] = true, [4] = true },
+	[4] = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = true },
+	[5] = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = true },
+}
+
+local PORTRAIT_DEFS = {
+	ty_fisherman = {
+		bank = "wilson",
+		build = "ty_w_fisherman",
+		hide = {
+			"ARM_carry", "HAT", "HAIR_HAT", "HEAD_HAT",
+			"HEAD_HAT_NOHELM", "HEAD_HAT_HELM",
+			"swap_object", "swap_hat", "beard",
+			"hairpigtails", "HAIR_pigtails",
+		},
+		show = { "ARM_normal", "HEAD" },
+	},
+	ty_farmwife = {
+		bank = "ty_npc_farmer_2_bank",
+		build = "ty_npc_farmer_2_build",
+		hide = { "swap_hat", "swap_object", "arm_carry" },
+		show = {},
+	},
+}
+
 local GRID_LINE_THICKNESS_SCALE = 0.8
 local _line_native_w, _line_native_h
+
+local function ClampHouseLevel(level)
+	level = math.floor(tonumber(level) or 1)
+	if level < 1 then
+		return 1
+	elseif level > 5 then
+		return 5
+	end
+	return level
+end
+
+local function IsSlotUnlocked(level, slot)
+	local map = LEVEL_UNLOCKED_SLOTS[ClampHouseLevel(level)] or LEVEL_UNLOCKED_SLOTS[1]
+	return map[slot] == true
+end
+
+local function ParseHouseSlots(slots_str)
+	local parts = {}
+	slots_str = slots_str or ""
+	for i = 1, SLOT_COUNT do
+		parts[i] = ""
+	end
+	local i = 1
+	for piece in string.gmatch(slots_str .. ";", "([^;]*);") do
+		if i <= SLOT_COUNT then
+			parts[i] = piece
+			i = i + 1
+		end
+	end
+	return parts
+end
+
+local function ReadHouseState(house)
+	local level = 1
+	local slots = { "", "", "", "", "" }
+	if house == nil then
+		return level, slots
+	end
+	if house._ty_house_level ~= nil then
+		level = ClampHouseLevel(house._ty_house_level:value())
+	elseif house.components ~= nil and house.components.ty_house_residents ~= nil then
+		level = house.components.ty_house_residents:GetLevel()
+	end
+	if house._ty_house_slots ~= nil then
+		slots = ParseHouseSlots(house._ty_house_slots:value())
+	elseif house.components ~= nil and house.components.ty_house_residents ~= nil then
+		local residents = house.components.ty_house_residents
+		for i = 1, SLOT_COUNT do
+			local npc = residents:GetResident(i)
+			slots[i] = (npc ~= nil and npc.prefab) or ""
+		end
+	end
+	return level, slots
+end
+
+local function UpgradeInfoText(level)
+	level = ClampHouseLevel(level)
+	if level >= 5 then
+		return "5级 已满级"
+	end
+	return string.format("%d级 升级可容纳人数+1", level)
+end
+
 
 local function GetPrimaryColumnX()
 	return -BG_W * 0.5 + PRIMARY_LEFT_PAD
@@ -182,26 +272,27 @@ local function AddLineBox(parent, w, h)
 	return box
 end
 
-local function MakeFishermanPortrait(parent, x, y)
+local function MakeNpcPortrait(parent, prefab_name, x, y)
+	local def = PORTRAIT_DEFS[prefab_name]
+	if def == nil then
+		return nil
+	end
 	local portrait = parent:AddChild(Widget("npc_portrait"))
 	portrait:SetPosition(x + NPC_OFFSET_X, y + NPC_OFFSET_Y)
 	local anim = portrait:AddChild(UIAnim())
 	local as = anim:GetAnimState()
-	as:SetBank("wilson")
-	as:SetBuild("ty_w_fisherman")
+	as:SetBank(def.bank)
+	as:SetBuild(def.build)
 	as:PlayAnimation("idle_loop", true)
 	as:AnimateWhilePaused(true)
-	local hides = {
-		"ARM_carry", "HAT", "HAIR_HAT", "HEAD_HAT",
-		"HEAD_HAT_NOHELM", "HEAD_HAT_HELM",
-		"swap_object", "swap_hat", "beard",
-		"hairpigtails", "HAIR_pigtails",
-	}
-	for _, sym in ipairs(hides) do
-		as:Hide(sym)
+	local hides = def.hide or {}
+	for i = 1, #hides do
+		as:Hide(hides[i])
 	end
-	as:Show("ARM_normal")
-	as:Show("HEAD")
+	local shows = def.show or {}
+	for i = 1, #shows do
+		as:Show(shows[i])
+	end
 	anim:SetScale(NPC_SCALE)
 	if anim.SetFacing ~= nil then
 		anim:SetFacing(FACING_DOWN)
@@ -211,8 +302,10 @@ local function MakeFishermanPortrait(parent, x, y)
 	end
 	anim:SetClickable(false)
 	portrait.anim = anim
+	portrait.prefab_name = prefab_name
 	return portrait
 end
+
 
 local TyNpcHouseScreen = Class(Screen, function(self, owner, house)
 	self.owner = owner
@@ -340,20 +433,18 @@ function TyNpcHouseScreen:_BuildContent()
 		mid_spacing,
 		right_spacing + mid_spacing,
 	}
-	local preview_i = math.max(1, math.min(SLOT_COUNT, PREVIEW_SLOT or 1))
 
+	self.slot_widgets = {}
 	for i = 1, SLOT_COUNT do
 		local y_sink = (i == 1 or i == SLOT_COUNT) and SLOT_Y_SIDE or SLOT_Y_MID
 		local slot = right:AddChild(Widget("resident_slot_" .. i))
 		slot:SetPosition(SLOT_X_BASE + slot_xs[i], SLOT_Y_BASE + y_sink)
-
-		if i == preview_i then
-			MakeFishermanPortrait(slot, 0, 0)
-		else
-			local close_icon = slot:AddChild(Image(ATLAS, "close.tex"))
-			close_icon:SetSize(close_size, close_size)
-			close_icon:SetClickable(false)
-		end
+		slot.close_icon = slot:AddChild(Image(ATLAS, "close.tex"))
+		slot.close_icon:SetSize(close_size, close_size)
+		slot.close_icon:SetClickable(false)
+		slot.portrait = nil
+		slot.prefab_name = nil
+		self.slot_widgets[i] = slot
 	end
 
 	local house_img = right:AddChild(Image(ATLAS, "house.tex"))
@@ -378,11 +469,12 @@ function TyNpcHouseScreen:_BuildContent()
 
 	local info_w = box_w - inner_pad * 2 - btn_w - UPGRADE_INFO_BTN_GAP
 	local info = upgrade_box:AddChild(Text(HEADERFONT, UPGRADE_INFO_SIZE))
-	info:SetString(UPGRADE_INFO)
+	info:SetString(UpgradeInfoText(1))
 	info:SetColour(0.35, 0.28, 0.2, 1)
 	info:SetHAlign(ANCHOR_LEFT)
 	info:SetRegionSize(info_w, box_h)
 	info:SetPosition(-box_w * 0.5 + inner_pad + info_w * 0.5, 0)
+	self.upgrade_info = info
 
 	local upgrade_btn = upgrade_box:AddChild(ImageButton(ATLAS, SUB_BG_OFF_TEX))
 	upgrade_btn:SetPosition(btn_x, 0)
@@ -408,9 +500,66 @@ function TyNpcHouseScreen:_BuildContent()
 		upgrade_btn:ForceImageSize(btn_w, btn_h)
 	end)
 	upgrade_btn:SetOnClick(function()
-		-- 升级逻辑后续接入
+		-- 升级消耗/RPC 后续接入；目前用 debug: c_ty_house_upgrade()
 	end)
+
+	self:_RefreshHouseState(true)
 end
+
+function TyNpcHouseScreen:_SetSlotContent(slot_i, unlocked, prefab_name)
+	local slot = self.slot_widgets ~= nil and self.slot_widgets[slot_i] or nil
+	if slot == nil then
+		return
+	end
+	if not unlocked then
+		if slot.portrait ~= nil then
+			slot.portrait:Kill()
+			slot.portrait = nil
+		end
+		slot.prefab_name = nil
+		slot.close_icon:Show()
+		return
+	end
+
+	slot.close_icon:Hide()
+	if prefab_name == nil or prefab_name == "" then
+		if slot.portrait ~= nil then
+			slot.portrait:Kill()
+			slot.portrait = nil
+		end
+		slot.prefab_name = nil
+		return
+	end
+
+	if slot.prefab_name == prefab_name and slot.portrait ~= nil then
+		return
+	end
+	if slot.portrait ~= nil then
+		slot.portrait:Kill()
+		slot.portrait = nil
+	end
+	slot.portrait = MakeNpcPortrait(slot, prefab_name, 0, 0)
+	slot.prefab_name = prefab_name
+end
+
+function TyNpcHouseScreen:_RefreshHouseState(force)
+	local level, slots = ReadHouseState(self.house)
+	local key = tostring(level) .. "|" .. table.concat(slots, ";")
+	if not force and self._house_state_key == key then
+		return
+	end
+	self._house_state_key = key
+	self._house_level = level
+
+	if self.upgrade_info ~= nil then
+		self.upgrade_info:SetString(UpgradeInfoText(level))
+	end
+
+	for i = 1, SLOT_COUNT do
+		self:_SetSlotContent(i, IsSlotUnlocked(level, i), slots[i])
+	end
+end
+
 
 function TyNpcHouseScreen:Close()
 	if self._closing then
@@ -431,6 +580,7 @@ function TyNpcHouseScreen:OnUpdate(dt)
 		self:Close()
 		return
 	end
+	self:_RefreshHouseState(false)
 	if self.owner ~= nil and self.owner:IsValid() then
 		local dist = TUNING.TY_NPC_HOUSE_INTERACT_DIST or 4
 		if not self.owner:IsNear(self.house, dist + 1.5) then
@@ -438,6 +588,7 @@ function TyNpcHouseScreen:OnUpdate(dt)
 		end
 	end
 end
+
 
 function TyNpcHouseScreen:OnControl(control, down)
 	if TyNpcHouseScreen._base.OnControl(self, control, down) then

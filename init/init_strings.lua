@@ -37,6 +37,7 @@ if lang == "en" then
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_RICE_PANICLE = "A placeholder rice panicle."
 	STRINGS.NAMES.TY_FISHERMAN = "Fisherman"
 	STRINGS.NAMES.TY_FISHERMAN_HOUSE = "Fisherman's House"
+	STRINGS.NAMES.TY_HOUSE = "Residence"
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_FISHERMAN = "He knows every ripple in these paddies."
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_FISHERMAN_HOUSE = {
 		GENERIC = "A quiet house by the water.",
@@ -44,6 +45,13 @@ if lang == "en" then
 		FULL = "He's home for the night.",
 		LIGHTSOUT = "Someone's in there, keeping quiet.",
 	}
+	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_HOUSE = {
+		GENERIC = "A modest home for villagers.",
+		FULL = "Someone's home.",
+		LIGHTSOUT = "Occupied, but quiet.",
+	}
+	STRINGS.RECIPE_DESC.TY_HOUSE = "A village house with room to grow."
+
 	STRINGS.TY_FISHERMAN_TALK_LOOKATWILSON = {
 		"The catch looks fair today.",
 		"Paddy water raises the fattest fish.",
@@ -101,6 +109,10 @@ if lang == "en" then
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_TUGOU = "A big farm dog. It keeps monsters away."
 	STRINGS.NAMES.TY_PETHOUSE = "Doghouse"
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_PETHOUSE = "A little house for a dog."
+	STRINGS.NAMES.TY_RESIDENCE_SHUNTIAN = "Shuntian Prefecture"
+	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_RESIDENCE_SHUNTIAN = "The heart of the settlement. Nothing rises above its rank."
+	STRINGS.TY_RESIDENCE_SHUNTIAN_EXISTS = "There can only be one Shuntian Prefecture."
+	STRINGS.UI.CRAFTING.TY_RESIDENCE_SHUNTIAN_EXISTS = "There can only be one Shuntian Prefecture."
 	STRINGS.NAMES.TY_COIN = "Coin"
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_COIN = "A shiny coin. Good for trading."
 	STRINGS.NAMES.TY_MINE = "Quarry"
@@ -194,6 +206,7 @@ else
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_RICE_PANICLE = "稻穗（占位）。"
 	STRINGS.NAMES.TY_FISHERMAN = "渔夫"
 	STRINGS.NAMES.TY_FISHERMAN_HOUSE = "渔夫的家"
+	STRINGS.NAMES.TY_HOUSE = "民宅"
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_FISHERMAN = "他熟悉这片水田的每一道涟漪。"
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_FISHERMAN_HOUSE = {
 		GENERIC = "水边一间安静的小屋。",
@@ -201,6 +214,13 @@ else
 		FULL = "他已经回家歇着了。",
 		LIGHTSOUT = "屋里有人，只是灯没亮。",
 	}
+	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_HOUSE = {
+		GENERIC = "村民可以入住的普通房子。",
+		FULL = "有人在家。",
+		LIGHTSOUT = "屋里有人，灯没亮。",
+	}
+	STRINGS.RECIPE_DESC.TY_HOUSE = "可升级的村民住宅。"
+
 	STRINGS.TY_FISHERMAN_TALK_LOOKATWILSON = {
 		"今天渔获还算过得去。",
 		"稻田边的水最肥。",
@@ -258,6 +278,10 @@ else
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_TUGOU = "田边看家的大黄狗，专咬不友好的怪物。"
 	STRINGS.NAMES.TY_PETHOUSE = "狗屋"
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_PETHOUSE = "给狗住的小房子。"
+	STRINGS.NAMES.TY_RESIDENCE_SHUNTIAN = "顺天府"
+	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_RESIDENCE_SHUNTIAN = "小镇的中枢。百业等级皆受其制。"
+	STRINGS.TY_RESIDENCE_SHUNTIAN_EXISTS = "已经有一座顺天府了。"
+	STRINGS.UI.CRAFTING.TY_RESIDENCE_SHUNTIAN_EXISTS = "已经有一座顺天府了。"
 	STRINGS.NAMES.TY_COIN = "金币"
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_COIN = "亮闪闪的金币，可以用来交易。"
 	STRINGS.NAMES.TY_MINE = "矿场"
