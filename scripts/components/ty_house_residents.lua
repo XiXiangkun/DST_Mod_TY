@@ -393,6 +393,44 @@ function TyHouseResidents:HasAnyoneHome()
 	return false
 end
 
+-- 打包用：等级 + 各槽 prefab；并清掉场上住户实体
+function TyHouseResidents:ExportSnapshot()
+	local data = {
+		level = self.level,
+		slots = {},
+	}
+	for i = 1, SLOT_COUNT do
+		local npc = self:GetResident(i)
+		if npc ~= nil then
+			data.slots[i] = npc.prefab
+			self:Unassign(i, true)
+		end
+	end
+	return data
+end
+
+-- 展开用：按快照刷回住户（Assign 会按习性放出）
+function TyHouseResidents:ImportSnapshot(data)
+	if data == nil then
+		return
+	end
+	self:SetLevel(data.level or 1)
+	local slots = data.slots or {}
+	for i = 1, SLOT_COUNT do
+		local prefab = slots[i]
+		if prefab ~= nil and prefab ~= "" and self:IsSlotUnlocked(i) and self:GetResident(i) == nil then
+			local npc = SpawnPrefab(prefab)
+			if npc ~= nil then
+				local ok = self:Assign(npc, i)
+				if not ok and npc:IsValid() then
+					npc:Remove()
+				end
+			end
+		end
+	end
+	self:SyncNet()
+end
+
 function TyHouseResidents:OnRemoveFromEntity()
 	for i = 1, SLOT_COUNT do
 		local npc = self.slots[i]

@@ -63,6 +63,28 @@ return {
           visible = true,
           properties = {}
         },
+        {
+          name = "",
+          type = "ty_quest_farmer",
+          shape = "rectangle",
+          x = 160,
+          y = 320,
+          width = 0,
+          height = 0,
+          visible = true,
+          properties = {}
+        },
+        {
+          name = "",
+          type = "ty_plough",
+          shape = "rectangle",
+          x = 200,
+          y = 340,
+          width = 0,
+          height = 0,
+          visible = true,
+          properties = {}
+        },
       }
     },
   }

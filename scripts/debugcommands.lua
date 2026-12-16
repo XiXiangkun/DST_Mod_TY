@@ -15,9 +15,12 @@
 -- c_ty_rice(5, 1)        脚下生成对应期指定阶段 1~5
 -- c_ty_fisherman_house() 身前放置渔夫小屋（世界唯一，会向世界组件注册）
 -- c_ty_house()           身前放置通用民宅（空房）
+-- c_ty_house_kit()       给予空宅子套件；可传 prefab 预装住户
 -- c_ty_house_upgrade([n])附近民宅升级；默认 +1，可传目标等级
 -- c_ty_house_assign([slot],[prefab]) 附近空槽塞人（默认渔夫 / 首个空槽）
 -- c_ty_house_info()      打印附近民宅等级/槽位
+-- c_ty_mainquest()       打印主线进度
+-- c_ty_mainquest_spit()  强制顺天府吐套件（调试）
 -- c_ty_fisherman_shop()  身前放置铺面（未挂牌）
 -- c_ty_license_shop()    给附近最近铺面强制挂牌（调试，不耗电子元件）
 -- c_ty_fisherman()       身前生成渔夫（wilson + ty_w_fisherman，不挂小屋）
@@ -276,6 +279,54 @@ function c_ty_house()
 	end
 	house.Transform:SetPosition(x + math.cos(angle) * 3, 0, z - math.sin(angle) * 3)
 	print("[ty] spawned ty_house (empty)")
+end
+
+function c_ty_house_kit(resident_prefab)
+	local player = ConsoleCommandPlayer()
+	if player == nil or player.components.inventory == nil then
+		return
+	end
+	local kit = SpawnPrefab("ty_house_kit")
+	if kit == nil then
+		print("[ty] failed to spawn ty_house_kit")
+		return
+	end
+	local slots = {}
+	if resident_prefab ~= nil and resident_prefab ~= "" then
+		slots[1] = resident_prefab
+	end
+	kit:SetKitData({ level = 1, slots = slots })
+	player.components.inventory:GiveItem(kit)
+	print("[ty] gave ty_house_kit")
+end
+
+function c_ty_mainquest()
+	if TheWorld == nil or TheWorld.components.ty_mainquest == nil then
+		print("[ty] ty_mainquest missing (host only)")
+		return
+	end
+	local q = TheWorld.components.ty_mainquest
+	print(string.format(
+		"[ty] mainquest till=%s plant=%s reward=%s seeds=%s obj=%s",
+		tostring(q.till_done),
+		tostring(q.plant_done),
+		tostring(q.reward_claimed),
+		tostring(q.seeds_given),
+		tostring(q:GetObjectiveText())
+	))
+end
+
+function c_ty_mainquest_spit()
+	if TheWorld == nil or TheWorld.components.ty_mainquest == nil then
+		print("[ty] ty_mainquest missing (host only)")
+		return
+	end
+	local q = TheWorld.components.ty_mainquest
+	q.till_done = true
+	q.plant_done = true
+	q.reward_claimed = false
+	local ok = q:SpitHouseKit()
+	print("[ty] mainquest spit", ok and "ok" or "failed")
 end
 
 function c_ty_house_upgrade(level_or_delta)

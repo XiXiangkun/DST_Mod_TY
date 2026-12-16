@@ -9,6 +9,7 @@ PrefabFiles = {
 	"ty_npc",
 	"ty_npc_house",
 	"ty_house",
+	"ty_house_kit",
 	"ty_fisherman_shop",
 	"ty_tugou",
 	"ty_coin",

@@ -42,6 +42,13 @@ local function OnDeploy(inst, pt, deployer)
 	if plant.SoundEmitter ~= nil then
 		plant.SoundEmitter:PlaySound("dontstarve/common/plant")
 	end
+	TheWorld:PushEvent("ty_rice_planted", {
+		x = pt.x,
+		y = 0,
+		z = pt.z,
+		doer = deployer,
+		plant = plant,
+	})
 	inst:Remove()
 end
 

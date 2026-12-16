@@ -147,6 +147,12 @@ local TyProsperityBadge = Class(Widget, function(self, owner)
 	self.next_label:SetColour(0.85, 0.85, 0.75, 1)
 	self.next_label:SetClickable(false)
 
+	self.quest_label = self.panel:AddChild(Text(BODYTEXTFONT, 16))
+	self.quest_label:SetPosition(0, -82)
+	self.quest_label:SetColour(0.95, 0.9, 0.7, 1)
+	self.quest_label:SetClickable(false)
+	self.quest_label:SetString("")
+
 	self.arrow = self.root:AddChild(ImageButton(
 		"images/quagmire_recipebook.xml",
 		"arrow2_left.tex",
@@ -169,11 +175,18 @@ local TyProsperityBadge = Class(Widget, function(self, owner)
 	self._on_changed = function(_, value)
 		self:SetProsperity(value or GetWorldProsperity(), self.expanded)
 	end
+	self._on_quest_dirty = function()
+		self:RefreshQuestLabel()
+	end
+	self._on_quest_changed = function()
+		self:RefreshQuestLabel()
+	end
 
 	self:_BindListeners()
 	self.inst:DoTaskInTime(0, function()
 		self:_BindListeners()
 		self:SetProsperity(GetWorldProsperity(), false)
+		self:RefreshQuestLabel()
 	end)
 
 	-- 常驻 OnUpdate：转轮时间轴 + 数值轮询（防止事件漏接导致一直 00000）
@@ -184,8 +197,11 @@ function TyProsperityBadge:_UnbindListeners()
 	if TheWorld ~= nil then
 		self.inst:RemoveEventCallback("ty_prosperity_changed", self._on_changed, TheWorld)
 		self.inst:RemoveEventCallback("ty_prosperity_dirty", self._on_dirty, TheWorld)
+		self.inst:RemoveEventCallback("ty_mainquest_changed", self._on_quest_changed, TheWorld)
+		self.inst:RemoveEventCallback("ty_mainquest_dirty", self._on_quest_dirty, TheWorld)
 		if TheWorld.net ~= nil then
 			self.inst:RemoveEventCallback("ty_prosperity_dirty", self._on_dirty, TheWorld.net)
+			self.inst:RemoveEventCallback("ty_mainquest_dirty", self._on_quest_dirty, TheWorld.net)
 		end
 	end
 end
@@ -197,8 +213,49 @@ function TyProsperityBadge:_BindListeners()
 	end
 	self.inst:ListenForEvent("ty_prosperity_changed", self._on_changed, TheWorld)
 	self.inst:ListenForEvent("ty_prosperity_dirty", self._on_dirty, TheWorld)
+	self.inst:ListenForEvent("ty_mainquest_changed", self._on_quest_changed, TheWorld)
+	self.inst:ListenForEvent("ty_mainquest_dirty", self._on_quest_dirty, TheWorld)
 	if TheWorld.net ~= nil then
 		self.inst:ListenForEvent("ty_prosperity_dirty", self._on_dirty, TheWorld.net)
+		self.inst:ListenForEvent("ty_mainquest_dirty", self._on_quest_dirty, TheWorld.net)
+	end
+end
+
+local function GetMainQuestObjectiveText()
+	if TheWorld ~= nil
+		and TheWorld.ismastersim
+		and TheWorld.components.ty_mainquest ~= nil then
+		return TheWorld.components.ty_mainquest:GetObjectiveText() or ""
+	end
+	local netinst = TheWorld ~= nil and TheWorld.net or nil
+	if netinst == nil then
+		return ""
+	end
+	local reward = netinst._ty_mq_reward ~= nil and netinst._ty_mq_reward:value()
+	if reward then
+		return STRINGS.TY_MAINQUEST_OBJ_DONE or ""
+	end
+	local till = netinst._ty_mq_till ~= nil and netinst._ty_mq_till:value()
+	local plant = netinst._ty_mq_plant ~= nil and netinst._ty_mq_plant:value()
+	if not till then
+		return STRINGS.TY_MAINQUEST_OBJ_TILL or ""
+	end
+	if not plant then
+		return STRINGS.TY_MAINQUEST_OBJ_PLANT or ""
+	end
+	return STRINGS.TY_MAINQUEST_OBJ_CLAIM or ""
+end
+
+function TyProsperityBadge:RefreshQuestLabel()
+	if self.quest_label == nil then
+		return
+	end
+	local text = GetMainQuestObjectiveText()
+	self.quest_label:SetString(text or "")
+	if text == nil or text == "" then
+		self.quest_label:Hide()
+	else
+		self.quest_label:Show()
 	end
 end
 

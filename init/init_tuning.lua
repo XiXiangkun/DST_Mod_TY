@@ -122,3 +122,6 @@ TUNING.TY_PROSPERITY_UNLOCKS = {
 	{ id = "placeholder_2", threshold = 500 },
 	{ id = "placeholder_3", threshold = 1000 },
 }
+
+-- 主线：顺天府水田引导判定半径
+TUNING.TY_MAINQUEST_RADIUS = 16

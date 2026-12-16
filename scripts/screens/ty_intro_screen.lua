@@ -569,7 +569,7 @@ local TyIntroScreen = Class(Screen, function(self, owner)
 
 	self:_BuildPrimaryTabs()
 	self:_BuildStatsPanel()
-	self:SelectPrimary("constructions")
+	self:SelectPrimary("mainquest")
 
 	SetAutopaused(true)
 	TheFrontEnd:GetSound():PlaySound("dontstarve/HUD/craft_open")
@@ -577,6 +577,7 @@ end)
 
 function TyIntroScreen:_BuildPrimaryTabs()
 	local data = {
+		{ id = "mainquest", icon = "bloom.tex" }, -- 暂用繁荣图标占位
 		{ id = "constructions", icon = "constructions.tex" },
 		{ id = "items", icon = "items.tex" },
 		{ id = "residents", icon = "residents.tex" },
@@ -683,12 +684,89 @@ function TyIntroScreen:SelectPrimary(id)
 	self.residents_page = nil
 	self.selected_resident_index = nil
 
-	if id == "constructions" then
+	if id == "mainquest" then
+		self:_BuildMainQuestPage()
+	elseif id == "constructions" then
 		self:_BuildConstructionsPage()
 	elseif id == "items" then
 		self:_BuildItemsPage()
 	elseif id == "residents" then
 		self:_BuildResidentsPage()
+	end
+end
+
+local function GetMainQuestFlags()
+	local till_done, plant_done, reward_claimed = false, false, false
+	if TheWorld ~= nil
+		and TheWorld.ismastersim
+		and TheWorld.components.ty_mainquest ~= nil then
+		local q = TheWorld.components.ty_mainquest
+		till_done = q.till_done == true
+		plant_done = q.plant_done == true
+		reward_claimed = q.reward_claimed == true
+	else
+		local netinst = TheWorld ~= nil and TheWorld.net or nil
+		if netinst ~= nil then
+			if netinst._ty_mq_till ~= nil then
+				till_done = netinst._ty_mq_till:value() == true
+			end
+			if netinst._ty_mq_plant ~= nil then
+				plant_done = netinst._ty_mq_plant:value() == true
+			end
+			if netinst._ty_mq_reward ~= nil then
+				reward_claimed = netinst._ty_mq_reward:value() == true
+			end
+		end
+	end
+	return till_done, plant_done, reward_claimed
+end
+
+function TyIntroScreen:_BuildMainQuestPage()
+	local page = self.content_root:AddChild(Widget("mainquest_page"))
+	local left = GetPrimaryColumnX() + PRIMARY_LABEL_W * 0.5 + 40
+	local cx = left + 280
+	page:SetPosition(cx, 40)
+	self.right_panel = page
+
+	local title = page:AddChild(Text(HEADERFONT, 32))
+	title:SetString(STRINGS.TY_MAINQUEST_TITLE or "Main Quest")
+	title:SetColour(0.35, 0.28, 0.2, 1)
+	title:SetPosition(0, 180)
+	title:SetRegionSize(520, 40)
+
+	local desc = page:AddChild(Text(BODYTEXTFONT, 22))
+	desc:SetString(STRINGS.TY_MAINQUEST_DESC or "")
+	desc:SetColour(0.4, 0.35, 0.28, 1)
+	desc:SetHAlign(ANCHOR_LEFT)
+	desc:EnableWordWrap(true)
+	desc:SetRegionSize(520, 100)
+	desc:SetPosition(0, 110)
+
+	local till_done, plant_done, reward_claimed = GetMainQuestFlags()
+
+	local function NodeLine(y, label, done)
+		local line = page:AddChild(Text(HEADERFONT, 26))
+		local mark = done and "[x] " or "[ ] "
+		line:SetString(mark .. label)
+		if done then
+			line:SetColour(0.25, 0.45, 0.25, 1)
+		else
+			line:SetColour(0.35, 0.28, 0.2, 1)
+		end
+		line:SetHAlign(ANCHOR_LEFT)
+		line:SetRegionSize(520, 36)
+		line:SetPosition(0, y)
+		return line
+	end
+
+	NodeLine(20, STRINGS.TY_MAINQUEST_NODE_TILL or "Till", till_done or reward_claimed)
+	NodeLine(-20, STRINGS.TY_MAINQUEST_NODE_PLANT or "Plant", plant_done or reward_claimed)
+
+	if reward_claimed then
+		local done = page:AddChild(Text(HEADERFONT, 24))
+		done:SetString(STRINGS.TY_MAINQUEST_NODE_DONE or "Done")
+		done:SetColour(0.25, 0.45, 0.25, 1)
+		done:SetPosition(0, -80)
 	end
 end
 

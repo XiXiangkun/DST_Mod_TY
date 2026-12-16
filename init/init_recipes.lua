@@ -33,20 +33,7 @@ AddRecipe2(
 	{ "STRUCTURES" }
 )
 
--- 通用民宅（空房，多居民槽位）
-AddRecipe2(
-	"ty_house",
-	{
-		Ingredient("boards", 4),
-		Ingredient("cutstone", 2),
-	},
-	TECH.SCIENCE_ONE,
-	{
-		placer = "ty_house_placer",
-		min_spacing = 2,
-	},
-	{ "STRUCTURES" }
-)
+-- 通用民宅改为宅子套件来源（主线奖励等），不再手搓配方
 
 AddRecipe2(
 	"ty_fisherman_shop",

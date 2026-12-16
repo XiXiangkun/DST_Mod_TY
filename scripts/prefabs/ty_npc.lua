@@ -137,4 +137,52 @@ MakeNPC({
 	runspeed = TUNING.TY_FARMWIFE_RUN_SPEED,
 	sg = "SGty_farmwife",
 	brain = "brains/ty_farmwifebrain",
+}),
+-- 顺天府主线占位农夫（暂用渔夫外观）
+MakeNPC({
+	name = "ty_quest_farmer",
+	tag = "ty_quest_farmer",
+	tags = { "ty_fisherman" },
+	bank = "wilson",
+	build = "ty_w_fisherman",
+	schedule = "diurnal",
+	hide = {
+		"ARM_carry",
+		"HAT",
+		"HAIR_HAT",
+		"HEAD_HAT",
+		"HEAD_HAT_NOHELM",
+		"HEAD_HAT_HELM",
+		"swap_object",
+		"swap_hat",
+		"beard",
+		"hairpigtails",
+		"HAIR_pigtails",
+	},
+	show = { "ARM_normal", "HEAD" },
+	assets = {
+		Asset("ANIM", "anim/ty_w_fisherman.zip"),
+	},
+	walkspeed = TUNING.TY_FISHERMAN_WALK_SPEED,
+	runspeed = TUNING.TY_FISHERMAN_RUN_SPEED,
+	sg = "SGty_fisherman",
+	brain = "brains/ty_fishermanbrain",
+	master_postinit = function(inst)
+		inst:DoTaskInTime(0, function()
+			if inst:IsValid() and inst.components.knownlocations ~= nil then
+				inst.components.knownlocations:RememberLocation("home", inst:GetPosition(), true)
+			end
+		end)
+
+		local function OnPlayerNear(farmer)
+			local player = FindClosestPlayerToInst(farmer, 6, true)
+			if player ~= nil and TheWorld.components.ty_mainquest ~= nil then
+				TheWorld.components.ty_mainquest:TryGiveStarterSeeds(player)
+			end
+		end
+
+		inst:AddComponent("playerprox")
+		inst.components.playerprox:SetDist(4, 6)
+		inst.components.playerprox:SetOnPlayerNear(OnPlayerNear)
+	end,
 })

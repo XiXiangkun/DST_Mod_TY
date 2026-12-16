@@ -14,12 +14,15 @@ AddRoom("TyShuntianCore", {
 		countstaticlayouts = {
 			["TyShuntianPlaza"] = 1,
 		},
+		-- 固定数量、房间内随机落点（草 / 树苗 / 浆果丛）
+		countprefabs = {
+			berrybush = function() return math.random(2, 3) end,
+			grass = function() return math.random(5, 8) end,
+			sapling = function() return math.random(5, 8) end,
+		},
 		distributepercent = 0.08,
 		distributeprefabs = {
 			flower = 0.4,
-			grass = 0.35,
-			sapling = 0.1,
-			berrybush = 0.05,
 			deciduoustree = 0.08,
 			fireflies = 0.02,
 		},

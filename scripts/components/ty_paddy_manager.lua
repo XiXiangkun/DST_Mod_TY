@@ -469,6 +469,15 @@ function TyPaddyManager:Till(tx, ty)
 	self:ApplyGroundTile(tx, ty, avg)
 	self:SetBodyWater(body_keys, avg, true)
 
+	local cx, cy, cz = TheWorld.Map:GetTileCenterPoint(tx, ty)
+	TheWorld:PushEvent("ty_paddy_tilled", {
+		tx = tx,
+		ty = ty,
+		x = cx,
+		y = cy,
+		z = cz,
+	})
+
 	return true
 end
 
@@ -529,6 +538,15 @@ function TyPaddyManager:TillPlough(tx, ty)
 
 	self:ApplyGroundTile(tx, ty, avg)
 	self:SetBodyWater(body_keys, avg, true)
+
+	local cx, cy, cz = TheWorld.Map:GetTileCenterPoint(tx, ty)
+	TheWorld:PushEvent("ty_paddy_tilled", {
+		tx = tx,
+		ty = ty,
+		x = cx,
+		y = cy,
+		z = cz,
+	})
 
 	return true
 end

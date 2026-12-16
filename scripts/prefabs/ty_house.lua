@@ -12,6 +12,7 @@ local assets = {
 
 local prefabs = {
 	"collapse_big",
+	"ty_house_kit",
 }
 
 local HOUSE_IDLE = "idle4"
@@ -78,12 +79,26 @@ local function getstatus(inst)
 end
 
 local function onhammered(inst, worker)
+	local x, y, z = inst.Transform:GetWorldPosition()
+	local snap = nil
 	if inst.components.ty_house_residents ~= nil then
+		snap = inst.components.ty_house_residents:ExportSnapshot()
 		inst:RemoveComponent("ty_house_residents")
 	end
-	inst.components.lootdropper:DropLoot()
+
+	local kit = SpawnPrefab("ty_house_kit")
+	if kit ~= nil then
+		if kit.SetKitData ~= nil then
+			kit:SetKitData(snap)
+		end
+		kit.Transform:SetPosition(x, y, z)
+		if kit.components.inventoryitem ~= nil then
+			kit.components.inventoryitem:OnDropped(true)
+		end
+	end
+
 	local fx = SpawnPrefab("collapse_big")
-	fx.Transform:SetPosition(inst.Transform:GetWorldPosition())
+	fx.Transform:SetPosition(x, y, z)
 	fx:SetMaterial("wood")
 	inst.SoundEmitter:PlaySound("dontstarve/common/destroy_wood")
 	inst:Remove()
@@ -146,7 +161,6 @@ local function fn()
 	inst.components.inspectable.getstatus = getstatus
 
 	inst:AddComponent("lootdropper")
-	inst.components.lootdropper:SetLoot({ "boards", "boards", "cutstone" })
 
 	inst:AddComponent("workable")
 	inst.components.workable:SetWorkAction(ACTIONS.HAMMER)
