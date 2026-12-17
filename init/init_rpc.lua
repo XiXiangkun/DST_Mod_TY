@@ -191,6 +191,161 @@ AddClientModRPCHandler(TY_RPC, "NpcHouseOpen", function(house)
 end)
 
 ---------------------------------------------------------------------------
+-- 生产建筑派工
+---------------------------------------------------------------------------
+
+AddAction("TY_OPEN_WORKPLACE", STRINGS.ACTIONS.TY_OPEN_WORKPLACE or "Manage Workers", function(act)
+	if act.target == nil or act.doer == nil or not act.target:HasTag("ty_workplace") then
+		return false
+	end
+	if act.target.components.ty_workplace == nil then
+		return false
+	end
+	if TheWorld.ismastersim then
+		SendModRPCToClient(GetClientModRPC(TY_RPC, "WorkplaceOpen"), act.doer.userid, act.target)
+	end
+	return true
+end)
+
+ACTIONS.TY_OPEN_WORKPLACE.priority = 10
+ACTIONS.TY_OPEN_WORKPLACE.distance = TUNING.TY_WORKPLACE_INTERACT_DIST or 4
+ACTIONS.TY_OPEN_WORKPLACE.mount_valid = true
+
+-- 客户端没有 ty_workplace 组件，靠 tag
+-- 左键：空闲/生产中打开派工；可采时留给 PICK。右键：随时派工
+AddComponentAction("SCENE", "inspectable", function(inst, doer, actions, right)
+	if not inst:HasTag("ty_workplace") then
+		return
+	end
+	if right then
+		table.insert(actions, ACTIONS.TY_OPEN_WORKPLACE)
+		return
+	end
+	if inst._harvestable ~= nil and inst._harvestable:value() then
+		return
+	end
+	table.insert(actions, ACTIONS.TY_OPEN_WORKPLACE)
+end)
+
+AddStategraphActionHandler("wilson", ActionHandler(ACTIONS.TY_OPEN_WORKPLACE, "give"))
+AddStategraphActionHandler("wilson_client", ActionHandler(ACTIONS.TY_OPEN_WORKPLACE, "give"))
+
+AddClientModRPCHandler(TY_RPC, "WorkplaceOpen", function(farm)
+	if farm == nil or not farm:IsValid() then
+		return
+	end
+	local player = ThePlayer
+	if player == nil then
+		return
+	end
+	local screen = TheFrontEnd:GetActiveScreen()
+	if screen ~= nil and screen.name == "TyWorkplaceScreen" then
+		screen.farm = farm
+		screen:Refresh()
+		SendModRPCToServer(GetModRPC(TY_RPC, "WorkplaceQueryIdle"), farm)
+		return
+	end
+	local WorkplaceScreen = require("screens/ty_workplace_screen")
+	TheFrontEnd:PushScreen(WorkplaceScreen(player, farm))
+end)
+
+AddClientModRPCHandler(TY_RPC, "WorkplaceIdleList", function(farm, ...)
+	local screen = TheFrontEnd:GetActiveScreen()
+	if screen == nil or screen.name ~= "TyWorkplaceScreen" then
+		return
+	end
+	if farm ~= nil and screen.farm ~= farm then
+		return
+	end
+	local npcs = {}
+	local n = select("#", ...)
+	for i = 1, n do
+		local npc = select(i, ...)
+		if npc ~= nil and npc:IsValid() then
+			table.insert(npcs, npc)
+		end
+	end
+	screen:SetIdleList(npcs)
+end)
+
+AddModRPCHandler(TY_RPC, "WorkplaceQueryIdle", function(player, farm)
+	if player == nil or farm == nil or not farm:IsValid() then
+		return
+	end
+	if farm.components.ty_workplace == nil then
+		return
+	end
+	local dist = (TUNING.TY_WORKPLACE_INTERACT_DIST or 4) + 4
+	if not player:IsNear(farm, dist) then
+		return
+	end
+	local TyWorkplace = require("components/ty_workplace")
+	local idle = TyWorkplace.GetIdlePopulation()
+	if #idle > 8 then
+		local trimmed = {}
+		for i = 1, 8 do
+			trimmed[i] = idle[i]
+		end
+		idle = trimmed
+	end
+	SendModRPCToClient(GetClientModRPC(TY_RPC, "WorkplaceIdleList"), player.userid, farm, unpack(idle))
+end)
+
+AddModRPCHandler(TY_RPC, "WorkplaceAssign", function(player, farm, npc)
+	if player == nil or farm == nil or not farm:IsValid() or npc == nil or not npc:IsValid() then
+		return
+	end
+	if farm.components.ty_workplace == nil then
+		return
+	end
+	local dist = (TUNING.TY_WORKPLACE_INTERACT_DIST or 4) + 4
+	if not player:IsNear(farm, dist) then
+		return
+	end
+	local ok, reason = farm.components.ty_workplace:Assign(npc)
+	if not ok and player.components.talker ~= nil then
+		local key = "TY_WORKPLACE_FAIL_" .. string.upper(tostring(reason or "fail"))
+		if STRINGS[key] ~= nil then
+			player.components.talker:Say(STRINGS[key])
+		end
+	end
+	local TyWorkplace = require("components/ty_workplace")
+	local idle = TyWorkplace.GetIdlePopulation()
+	if #idle > 8 then
+		local trimmed = {}
+		for i = 1, 8 do
+			trimmed[i] = idle[i]
+		end
+		idle = trimmed
+	end
+	SendModRPCToClient(GetClientModRPC(TY_RPC, "WorkplaceIdleList"), player.userid, farm, unpack(idle))
+end)
+
+AddModRPCHandler(TY_RPC, "WorkplaceUnassign", function(player, farm, slot)
+	if player == nil or farm == nil or not farm:IsValid() then
+		return
+	end
+	if farm.components.ty_workplace == nil then
+		return
+	end
+	local dist = (TUNING.TY_WORKPLACE_INTERACT_DIST or 4) + 4
+	if not player:IsNear(farm, dist) then
+		return
+	end
+	farm.components.ty_workplace:Unassign(slot)
+	local TyWorkplace = require("components/ty_workplace")
+	local idle = TyWorkplace.GetIdlePopulation()
+	if #idle > 8 then
+		local trimmed = {}
+		for i = 1, 8 do
+			trimmed[i] = idle[i]
+		end
+		idle = trimmed
+	end
+	SendModRPCToClient(GetClientModRPC(TY_RPC, "WorkplaceIdleList"), player.userid, farm, unpack(idle))
+end)
+
+---------------------------------------------------------------------------
 -- 通用宅 GOHOME：避免默认分支把 NPC Remove()
 ---------------------------------------------------------------------------
 

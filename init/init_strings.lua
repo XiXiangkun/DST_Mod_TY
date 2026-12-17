@@ -79,6 +79,7 @@ if lang == "en" then
 	STRINGS.ACTIONS.TY_OPEN_FISH_SHOP = "Browse"
 	STRINGS.ACTIONS.TY_LICENSE_FISH_SHOP = "Hang Sign"
 	STRINGS.ACTIONS.TY_OPEN_NPC_HOUSE = "View House"
+	STRINGS.ACTIONS.TY_OPEN_WORKPLACE = "Manage Workers"
 	STRINGS.TY_FISHERMAN_SHOP_BUSY = "Someone's already buying."
 	STRINGS.TY_FISHERMAN_SHOP_LICENSE_ALREADY = "This stall is already licensed."
 	STRINGS.TY_FISHERMAN_SHOP_LICENSE_NOITEM = "Need a transistor to hang the sign."
@@ -122,12 +123,16 @@ if lang == "en" then
 	STRINGS.NAMES.TY_MINE = "Quarry"
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_MINE = {
 		GENERIC = "A stone quarry.",
+		IDLE = "Needs workers before it produces.",
+		WORKING = "People are mining here.",
 		READY = "There's stone ready to gather.",
 		DEPLETED = "Nothing worth picking at right now.",
 	}
 	STRINGS.NAMES.TY_FORESTFARM = "Forest Farm"
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_FORESTFARM = {
 		GENERIC = "A managed grove of trees.",
+		IDLE = "Needs workers before it produces.",
+		WORKING = "People are working the grove.",
 		READY = "There's wood ready to gather.",
 		DEPLETED = "The trees need time to grow back.",
 	}
@@ -186,6 +191,21 @@ if lang == "en" then
 	STRINGS.TY_MAINQUEST_OBJ_DONE = ""
 	STRINGS.TY_MAINQUEST_SEED_GIFT = "Take these rice seeds."
 	STRINGS.TY_MAINQUEST_ASK_TILL = "Please till a paddy nearby and plant the rice."
+	STRINGS.TY_WORKPLACE_TITLE = "Workforce"
+	STRINGS.TY_WORKPLACE_ASSIGNED = "Assigned"
+	STRINGS.TY_WORKPLACE_IDLE = "Idle Residents"
+	STRINGS.TY_WORKPLACE_EMPTY = "empty"
+	STRINGS.TY_WORKPLACE_ASSIGN = "Assign"
+	STRINGS.TY_WORKPLACE_UNASSIGN = "Remove"
+	STRINGS.TY_WORKPLACE_NO_IDLE = "No idle residents"
+	STRINGS.TY_WORKPLACE_HINT = "Assign housed residents. They work only during their active hours."
+	STRINGS.TY_WORKPLACE_STATUS_IDLE = "Idle — assign at least one worker"
+	STRINGS.TY_WORKPLACE_STATUS_WORKING = "Staffed %d | On duty %d | Progress %d%%"
+	STRINGS.TY_WORKPLACE_STATUS_READY = "Ready to harvest"
+	STRINGS.TY_WORKPLACE_FAIL_FULL = "No free work slots."
+	STRINGS.TY_WORKPLACE_FAIL_BUSY = "Already working elsewhere."
+	STRINGS.TY_WORKPLACE_FAIL_NO_HOUSE = "Only housed residents can be assigned."
+	STRINGS.TY_WORKPLACE_FAIL_ALREADY = "Already assigned here."
 else
 	STRINGS.NAMES.TY_PADDY_WATER = "水田水面"
 	STRINGS.NAMES.TY_RICE_SEEDS_1 = "水稻种子"
@@ -264,6 +284,7 @@ else
 	STRINGS.ACTIONS.TY_OPEN_FISH_SHOP = "选购"
 	STRINGS.ACTIONS.TY_LICENSE_FISH_SHOP = "挂牌"
 	STRINGS.ACTIONS.TY_OPEN_NPC_HOUSE = "查看房屋"
+	STRINGS.ACTIONS.TY_OPEN_WORKPLACE = "安排用工"
 	STRINGS.TY_FISHERMAN_SHOP_BUSY = "有人在买。"
 	STRINGS.TY_FISHERMAN_SHOP_LICENSE_ALREADY = "这座摊已经挂过牌了。"
 	STRINGS.TY_FISHERMAN_SHOP_LICENSE_NOITEM = "需要一个电子元件才能挂牌。"
@@ -307,15 +328,34 @@ else
 	STRINGS.NAMES.TY_MINE = "矿场"
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_MINE = {
 		GENERIC = "一座矿场。",
+		IDLE = "还没派人，不会出货。",
+		WORKING = "有人在里面干活。",
 		READY = "可以采集了。",
 		DEPLETED = "现在没什么可采的。",
 	}
 	STRINGS.NAMES.TY_FORESTFARM = "林场"
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_FORESTFARM = {
 		GENERIC = "一片打理好的林场。",
+		IDLE = "还没派人，不会出货。",
+		WORKING = "有人在林场里忙碌。",
 		READY = "可以采集了。",
 		DEPLETED = "树木还在生长。",
 	}
+	STRINGS.TY_WORKPLACE_TITLE = "用工安排"
+	STRINGS.TY_WORKPLACE_ASSIGNED = "在职工人"
+	STRINGS.TY_WORKPLACE_IDLE = "空闲人口"
+	STRINGS.TY_WORKPLACE_EMPTY = "空"
+	STRINGS.TY_WORKPLACE_ASSIGN = "派工"
+	STRINGS.TY_WORKPLACE_UNASSIGN = "撤下"
+	STRINGS.TY_WORKPLACE_NO_IDLE = "没有空闲户籍人口"
+	STRINGS.TY_WORKPLACE_HINT = "只能派已入住的人。编制保留到你改派；仅在习性出门时段出勤生产。"
+	STRINGS.TY_WORKPLACE_STATUS_IDLE = "空闲 — 至少派一人才会生产"
+	STRINGS.TY_WORKPLACE_STATUS_WORKING = "编制 %d｜出勤 %d｜进度 %d%%"
+	STRINGS.TY_WORKPLACE_STATUS_READY = "可以收获"
+	STRINGS.TY_WORKPLACE_FAIL_FULL = "没有空余工位了。"
+	STRINGS.TY_WORKPLACE_FAIL_BUSY = "已经在别处干活了。"
+	STRINGS.TY_WORKPLACE_FAIL_NO_HOUSE = "只有入户籍的人才能派工。"
+	STRINGS.TY_WORKPLACE_FAIL_ALREADY = "已经在这里了。"
 	STRINGS.NAMES.TY_PEACHTREE = "桃树"
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_PEACHTREE = {
 		GENERIC = "一棵桃树。",

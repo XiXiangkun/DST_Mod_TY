@@ -337,6 +337,15 @@ function TyHouseResidents:Unassign(slot, remove_npc)
 	if npc == nil then
 		return false
 	end
+
+	-- 先从生产建筑卸任，避免幽灵工人
+	if npc:IsValid() and npc._ty_workplace ~= nil and npc._ty_workplace:IsValid() then
+		local wp = npc._ty_workplace.components.ty_workplace
+		if wp ~= nil then
+			wp:UnassignNpc(npc)
+		end
+	end
+
 	self.slots[slot] = nil
 	self:ReleaseOwnership(npc)
 
@@ -346,6 +355,9 @@ function TyHouseResidents:Unassign(slot, remove_npc)
 			npc:ReturnToScene()
 			local x, y, z = self.inst.Transform:GetWorldPosition()
 			npc.Transform:SetPosition(x, y, z)
+		elseif npc.parent ~= nil and npc._ty_at_work then
+			npc.parent:RemoveChild(npc)
+			npc:ReturnToScene()
 		end
 		if remove_npc then
 			npc:Remove()
@@ -372,12 +384,17 @@ function TyHouseResidents:SyncSchedules()
 	for i = 1, SLOT_COUNT do
 		local npc = self:GetResident(i)
 		if npc ~= nil then
-			local want_out = ShouldBeOutside(npc, isday)
-			local is_home = self:IsResidentHome(npc)
-			if want_out and is_home then
-				self:PutOutside(npc)
-			elseif not want_out and not is_home then
-				self:PutInside(npc)
+			-- 已派工：上下班由生产建筑 SyncAttendance 管
+			if npc._ty_workplace ~= nil and npc._ty_workplace:IsValid() then
+				-- skip
+			else
+				local want_out = ShouldBeOutside(npc, isday)
+				local is_home = self:IsResidentHome(npc)
+				if want_out and is_home then
+					self:PutOutside(npc)
+				elseif not want_out and not is_home then
+					self:PutInside(npc)
+				end
 			end
 		end
 	end

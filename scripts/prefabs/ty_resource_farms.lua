@@ -1,11 +1,10 @@
 --[[
 	资源场（矿场 / 林场）：
-	默认不可采集（隐藏 show 层）。timer 再生（官方 LongUpdate），
-	到期后可空手采集若干次；采空后再等再生。
+	默认空闲不生产；派至少 1 名户籍人口后，出勤时段累计产量，
+	攒满后可采集若干次；采空后需继续出勤再生产。
 ]]
 
 local SHOW_LAYER = "show"
-local REGEN_TIMER = "regen"
 
 local function ApplyShowLayer(inst)
 	if inst.AnimState == nil or inst._harvestable == nil then
@@ -24,20 +23,6 @@ local function RollPicksLeft(def)
 	return math.random(min, max)
 end
 
-local function GetRegenTime(def)
-	return (TUNING[def.regen_days_key] or 2) * (TUNING.TOTAL_DAY_TIME or 480)
-end
-
-local function StartRegenTimer(inst, def)
-	if inst.components.timer == nil then
-		return
-	end
-	if inst.components.timer:TimerExists(REGEN_TIMER) then
-		inst.components.timer:StopTimer(REGEN_TIMER)
-	end
-	inst.components.timer:StartTimer(REGEN_TIMER, GetRegenTime(def))
-end
-
 local function SetPickableEnabled(inst, enabled)
 	local pickable = inst.components.pickable
 	if pickable == nil then
@@ -52,17 +37,11 @@ local function SetHarvestable(inst, def, harvestable, picksleft)
 	ApplyShowLayer(inst)
 
 	if harvestable then
-		if inst.components.timer ~= nil and inst.components.timer:TimerExists(REGEN_TIMER) then
-			inst.components.timer:StopTimer(REGEN_TIMER)
-		end
 		inst._picks_left = picksleft or RollPicksLeft(def)
 		SetPickableEnabled(inst, true)
 	else
 		inst._picks_left = 0
 		SetPickableEnabled(inst, false)
-		if inst.components.timer ~= nil and not inst.components.timer:TimerExists(REGEN_TIMER) then
-			StartRegenTimer(inst, def)
-		end
 	end
 end
 
@@ -84,7 +63,6 @@ local function OnPicked(inst, picker)
 	local left = (inst._picks_left or 1) - 1
 	inst._picks_left = left
 
-	-- Pick() 在 onpickedfn 之后会把 canbepicked 置 false，需延后处理
 	inst:DoTaskInTime(0, function()
 		if not inst:IsValid() then
 			return
@@ -93,21 +71,28 @@ local function OnPicked(inst, picker)
 			SetPickableEnabled(inst, true)
 		else
 			SetHarvestable(inst, def, false)
+			if inst.components.ty_workplace ~= nil then
+				inst.components.ty_workplace.progress = 0
+				inst.components.ty_workplace:SyncNet()
+			end
 		end
 	end)
-end
-
-local function OnTimerDone(inst, data)
-	if data ~= nil and data.name == REGEN_TIMER then
-		SetHarvestable(inst, inst._farm_def, true)
-	end
 end
 
 local function getstatus(inst)
 	if inst._harvestable ~= nil and inst._harvestable:value() then
 		return "READY"
 	end
-	return "DEPLETED"
+	local count = 0
+	if inst._ty_wp_count ~= nil then
+		count = inst._ty_wp_count:value() or 0
+	elseif inst.components ~= nil and inst.components.ty_workplace ~= nil then
+		count = inst.components.ty_workplace:CountWorkers()
+	end
+	if count <= 0 then
+		return "IDLE"
+	end
+	return "WORKING"
 end
 
 local function OnSave(inst, data)
@@ -160,6 +145,7 @@ local function MakeResourceFarm(def)
 		inst.AnimState:Hide(SHOW_LAYER)
 
 		inst:AddTag(def.tag)
+		inst:AddTag("ty_workplace")
 		if def.extra_tags ~= nil then
 			for _, tag in ipairs(def.extra_tags) do
 				inst:AddTag(tag)
@@ -170,7 +156,15 @@ local function MakeResourceFarm(def)
 		inst._harvestable:set(false)
 		inst:ListenForEvent(def.name .. "_harvestable_dirty", ApplyShowLayer)
 
-		-- evergreen 覆盖包自带 snow 层，默认隐藏；积雪时由 MakeSnowCovered 再显示
+		inst._ty_wp_slots = net_string(inst.GUID, def.name .. ".wp_slots", def.name .. "_wp_dirty")
+		inst._ty_wp_count = net_tinybyte(inst.GUID, def.name .. ".wp_count", def.name .. "_wp_dirty")
+		inst._ty_wp_onduty = net_tinybyte(inst.GUID, def.name .. ".wp_onduty", def.name .. "_wp_dirty")
+		inst._ty_wp_progress = net_byte(inst.GUID, def.name .. ".wp_progress", def.name .. "_wp_dirty")
+		inst._ty_wp_slots:set(";;")
+		inst._ty_wp_count:set(0)
+		inst._ty_wp_onduty:set(0)
+		inst._ty_wp_progress:set(0)
+
 		if def.snow_covered then
 			MakeSnowCoveredPristine(inst)
 		end
@@ -184,20 +178,22 @@ local function MakeResourceFarm(def)
 		inst._farm_def = def
 		inst._picks_left = 0
 
+		inst.SetWorkplaceHarvestable = function(farm, harvestable)
+			SetHarvestable(farm, def, harvestable == true)
+		end
+
 		inst:AddComponent("inspectable")
 		inst.components.inspectable.getstatus = getstatus
 
 		inst:AddComponent("lootdropper")
 
-		inst:AddComponent("timer")
-		inst:ListenForEvent("timerdone", OnTimerDone)
+		inst:AddComponent("ty_workplace")
 
 		inst:AddComponent("pickable")
 		inst.components.pickable.picksound = def.picksound
 		inst.components.pickable.onpickedfn = OnPicked
 		inst.components.pickable.canbepicked = false
 		inst.components.pickable.caninteractwith = true
-		-- 不用 pickable 自带 regen / product，由 timer + _picks_left 管
 
 		SetHarvestable(inst, def, false)
 
@@ -224,7 +220,6 @@ local mine = MakeResourceFarm({
 	build = "ty_mine",
 	physics_radius = 1.5,
 	picksound = "dontstarve/wilson/use_pick_rock",
-	regen_days_key = "TY_MINE_REGEN_DAYS",
 	loot_min_key = "TY_MINE_LOOT_MIN",
 	loot_max_key = "TY_MINE_LOOT_MAX",
 	prefabs = { "rocks", "flint" },
@@ -242,12 +237,10 @@ local forestfarm = MakeResourceFarm({
 	snow_covered = true,
 	physics_radius = 1.5,
 	picksound = "dontstarve/wilson/pickup_wood",
-	regen_days_key = "TY_FORESTFARM_REGEN_DAYS",
 	loot_min_key = "TY_FORESTFARM_LOOT_MIN",
 	loot_max_key = "TY_FORESTFARM_LOOT_MAX",
 	prefabs = { "log", "pinecone" },
 	roll_loot = function()
-		-- 偶发松果，其余木头
 		if math.random() < (TUNING.TY_FORESTFARM_PINECONE_CHANCE or 0.2) then
 			return "pinecone"
 		end

@@ -29,8 +29,9 @@
 -- c_ty_tugou()           身前生成大黄狗
 -- c_ty_pethouse()        身前放置狗屋
 -- c_ty_shuntian()        身前放置顺天府
--- c_ty_mine()            身前生成矿场（默认不可采，2 天后可采）
--- c_ty_forestfarm()      身前生成林场（默认不可采，2 天后可采）
+-- c_ty_mine()            身前生成矿场（默认空闲，需派工）
+-- c_ty_forestfarm()      身前生成林场（默认空闲，需派工）
+-- c_ty_workplace_info()  附近生产建筑用工信息
 -- c_ty_peachtree()       身前生成桃树
 -- c_ty_willow()          身前生成柳树
 -- c_ty_pine()            身前生成松树
@@ -531,7 +532,7 @@ local function c_ty_spawn_resource_farm(prefab)
 		return
 	end
 	farm.Transform:SetPosition(x + math.cos(angle) * 3, 0, z - math.sin(angle) * 3)
-	print("[ty] spawned " .. prefab .. " (depleted)")
+	print("[ty] spawned " .. prefab .. " (idle, needs workers)")
 end
 
 function c_ty_mine()
@@ -540,6 +541,31 @@ end
 
 function c_ty_forestfarm()
 	c_ty_spawn_resource_farm("ty_forestfarm")
+end
+
+function c_ty_workplace_info()
+	local player = ConsoleCommandPlayer()
+	if player == nil then
+		return
+	end
+	local farm = FindEntity(player, 16, nil, { "ty_workplace" })
+	if farm == nil or farm.components.ty_workplace == nil then
+		print("[ty] no workplace nearby")
+		return
+	end
+	local wp = farm.components.ty_workplace
+	print(string.format(
+		"[ty] %s workers=%d onduty=%d progress=%.2f harvestable=%s",
+		farm.prefab,
+		wp:CountWorkers(),
+		wp:CountOnDuty(),
+		wp.progress or 0,
+		tostring(farm._harvestable ~= nil and farm._harvestable:value())
+	))
+	for i = 1, wp:GetMaxSlots() do
+		local npc = wp:GetWorker(i)
+		print(string.format("  slot %d: %s at_work=%s", i, npc ~= nil and npc.prefab or "-", tostring(npc ~= nil and npc._ty_at_work)))
+	end
 end
 
 local function c_ty_spawn_tree(prefab)
