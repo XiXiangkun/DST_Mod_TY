@@ -1,7 +1,8 @@
 --[[
 	生产建筑用工：
 	- 编制持久，直到改派 / 宅子打包卸任
-	- 仅习性「该出门」时算出勤，藏进建筑打工并贡献产量
+	- NPC 仍按宅子习性在外闲逛，不藏进建筑
+	- 仅习性「该出门」时段贡献产量；空闲人口列表排除已派工者
 ]]
 
 local SLOT_COUNT = 3
@@ -24,6 +25,13 @@ local function GetSchedule(npc)
 end
 
 local function ShouldBeOnDuty(npc)
+	if npc == nil or not npc:IsValid() then
+		return false
+	end
+	-- 在宅内过夜时不算出勤
+	if npc._ty_house ~= nil and npc.parent == npc._ty_house then
+		return false
+	end
 	local isday = TheWorld.state.isday == true
 	if GetSchedule(npc) == "nocturnal" then
 		return not isday
@@ -125,7 +133,7 @@ function TyWorkplace:CountOnDuty()
 	local n = 0
 	for i = 1, self.max_slots do
 		local npc = self:GetWorker(i)
-		if npc ~= nil and npc._ty_at_work then
+		if npc ~= nil and ShouldBeOnDuty(npc) then
 			n = n + 1
 		end
 	end
@@ -166,6 +174,7 @@ function TyWorkplace:TakeOwnership(npc)
 	if npc == nil or not npc:IsValid() then
 		return
 	end
+	npc.persists = true
 	npc:AddTag("ty_wp_assigned")
 	npc._ty_workplace = self.inst
 	self.inst:ListenForEvent("onremove", self._on_npc_removed, npc)
@@ -181,76 +190,11 @@ function TyWorkplace:ReleaseOwnership(npc)
 	if npc:IsValid() then
 		npc:RemoveTag("ty_wp_assigned")
 		npc._ty_workplace = nil
-		npc._ty_at_work = nil
 	end
 end
 
-function TyWorkplace:BringToWork(npc)
-	if npc == nil or not npc:IsValid() then
-		return
-	end
-	if npc._ty_at_work and npc.parent == self.inst then
-		return
-	end
-
-	-- 从宅子里拽出来
-	local house = npc._ty_house
-	if house ~= nil and house:IsValid() and npc.parent == house then
-		house:RemoveChild(npc)
-		npc:ReturnToScene()
-	elseif npc.parent ~= nil then
-		npc.parent:RemoveChild(npc)
-		npc:ReturnToScene()
-	end
-
-	if npc.components.locomotor ~= nil then
-		npc.components.locomotor:Stop()
-	end
-	self.inst:AddChild(npc)
-	npc.Transform:SetPosition(0, 0, 0)
-	npc:RemoveFromScene()
-	npc._ty_at_work = true
-end
-
-function TyWorkplace:ReleaseFromWork(npc)
-	if npc == nil or not npc:IsValid() then
-		return
-	end
-	if not npc._ty_at_work and npc.parent ~= self.inst then
-		return
-	end
-
-	if npc.parent == self.inst then
-		self.inst:RemoveChild(npc)
-		npc:ReturnToScene()
-	end
-	npc._ty_at_work = nil
-
-	local house = npc._ty_house
-	if house ~= nil and house:IsValid() and house.components.ty_house_residents ~= nil then
-		local residents = house.components.ty_house_residents
-		if ShouldBeOnDuty(npc) then
-			residents:PutOutside(npc)
-		else
-			residents:PutInside(npc)
-		end
-	else
-		local x, y, z = self.inst.Transform:GetWorldPosition()
-		npc.Transform:SetPosition(x + 1.5, 0, z)
-	end
-end
-
+-- 不再把 NPC 藏进建筑；只刷新出勤计数给 UI
 function TyWorkplace:SyncAttendance()
-	for i = 1, self.max_slots do
-		local npc = self:GetWorker(i)
-		if npc ~= nil then
-			if ShouldBeOnDuty(npc) then
-				self:BringToWork(npc)
-			else
-				self:ReleaseFromWork(npc)
-			end
-		end
-	end
 	self:SyncNet()
 	self.inst:PushEvent("ty_workplace_attendance")
 end
@@ -268,7 +212,6 @@ function TyWorkplace:Assign(npc, slot)
 	if self:FindSlotOf(npc) ~= nil then
 		return false, "already"
 	end
-	-- 必须先有宅子户籍
 	if npc._ty_house == nil or not npc._ty_house:IsValid() then
 		return false, "no_house"
 	end
@@ -287,7 +230,6 @@ function TyWorkplace:Assign(npc, slot)
 	self.slots[slot] = npc
 	self:TakeOwnership(npc)
 	self:SyncAttendance()
-	self:SyncNet()
 	self.inst:PushEvent("ty_workplace_assigned", { slot = slot, npc = npc })
 	return true
 end
@@ -307,7 +249,6 @@ function TyWorkplace:Unassign(slot_or_npc, keep_npc)
 	end
 
 	self.slots[slot] = nil
-	self:ReleaseFromWork(npc)
 	self:ReleaseOwnership(npc)
 	self:SyncNet()
 	self.inst:PushEvent("ty_workplace_unassigned", { slot = slot })
@@ -328,7 +269,6 @@ function TyWorkplace:OnWorkerRemoved(npc)
 	end
 	self.slots[slot] = nil
 	if npc ~= nil then
-		npc._ty_at_work = nil
 		npc._ty_workplace = nil
 		if npc:IsValid() then
 			npc:RemoveTag("ty_wp_assigned")
@@ -341,7 +281,7 @@ function TyWorkplace:GetOnDutyWorkRate()
 	local sum = 0
 	for i = 1, self.max_slots do
 		local npc = self:GetWorker(i)
-		if npc ~= nil and npc._ty_at_work then
+		if npc ~= nil and ShouldBeOnDuty(npc) then
 			sum = sum + GetWorkRate(npc)
 		end
 	end
@@ -390,14 +330,24 @@ function TyWorkplace:OnSave()
 	return data, references
 end
 
-function TyWorkplace:LoadPostPass(newents, data)
+function TyWorkplace:OnLoad(data)
 	if data == nil then
 		return
 	end
 	self.progress = tonumber(data.progress) or 0
-	if data.slots ~= nil then
+	-- GUID 槽位留给 LoadPostPass
+	self._load_slots = data.slots
+end
+
+function TyWorkplace:LoadPostPass(newents, data)
+	local slots = (data ~= nil and data.slots) or self._load_slots
+	self._load_slots = nil
+	if data ~= nil and data.progress ~= nil then
+		self.progress = tonumber(data.progress) or self.progress or 0
+	end
+	if slots ~= nil then
 		for i = 1, self.max_slots do
-			local guid = data.slots[i]
+			local guid = slots[i]
 			if guid ~= nil and newents[guid] ~= nil then
 				local npc = newents[guid].entity
 				if npc ~= nil then
@@ -419,15 +369,11 @@ function TyWorkplace:OnRemoveFromEntity()
 	for i = 1, self.max_slots do
 		local npc = self.slots[i]
 		if npc ~= nil then
-			self:ReleaseFromWork(npc)
 			self:ReleaseOwnership(npc)
 			self.slots[i] = nil
 		end
 	end
 end
-
---------------------------------------------------------------------------
--- 工具：空闲户籍人口
 
 function TyWorkplace.GetIdlePopulation()
 	local list = {}

@@ -60,6 +60,14 @@ local function OnDeploy(inst, pt, deployer)
 	if house.SoundEmitter ~= nil then
 		house.SoundEmitter:PlaySound("dontstarve/common/place_structure_wood")
 	end
+	house:PushEvent("onbuilt", { builder = deployer })
+	if TheWorld ~= nil then
+		TheWorld:PushEvent("ty_house_kit_deployed", {
+			house = house,
+			deployer = deployer,
+			kit = inst,
+		})
+	end
 	inst:Remove()
 end
 

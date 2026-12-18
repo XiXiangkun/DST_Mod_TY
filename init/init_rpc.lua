@@ -159,16 +159,9 @@ AddAction("TY_OPEN_NPC_HOUSE", STRINGS.ACTIONS.TY_OPEN_NPC_HOUSE or "View House"
 	return true
 end)
 
-ACTIONS.TY_OPEN_NPC_HOUSE.priority = 8
+ACTIONS.TY_OPEN_NPC_HOUSE.priority = 10
 ACTIONS.TY_OPEN_NPC_HOUSE.distance = TUNING.TY_NPC_HOUSE_INTERACT_DIST or 4
 ACTIONS.TY_OPEN_NPC_HOUSE.mount_valid = true
-
-AddComponentAction("SCENE", "inspectable", function(inst, doer, actions, right)
-	if right or not inst:HasTag("ty_npc_house") then
-		return
-	end
-	table.insert(actions, ACTIONS.TY_OPEN_NPC_HOUSE)
-end)
 
 AddStategraphActionHandler("wilson", ActionHandler(ACTIONS.TY_OPEN_NPC_HOUSE, "give"))
 AddStategraphActionHandler("wilson_client", ActionHandler(ACTIONS.TY_OPEN_NPC_HOUSE, "give"))
@@ -184,9 +177,16 @@ AddClientModRPCHandler(TY_RPC, "NpcHouseOpen", function(house)
 	local screen = TheFrontEnd:GetActiveScreen()
 	if screen ~= nil and screen.name == "TyNpcHouseScreen" then
 		screen.house = house
+		if screen._RefreshHouseState ~= nil then
+			screen:_RefreshHouseState(true)
+		end
 		return
 	end
-	local HouseScreen = require("screens/ty_npc_house_screen")
+	local ok, HouseScreen = pcall(require, "screens/ty_npc_house_screen")
+	if not ok or HouseScreen == nil then
+		print("[ty] NpcHouseOpen require failed:", HouseScreen)
+		return
+	end
 	TheFrontEnd:PushScreen(HouseScreen(player, house))
 end)
 
@@ -207,16 +207,23 @@ AddAction("TY_OPEN_WORKPLACE", STRINGS.ACTIONS.TY_OPEN_WORKPLACE or "Manage Work
 	return true
 end)
 
-ACTIONS.TY_OPEN_WORKPLACE.priority = 10
+ACTIONS.TY_OPEN_WORKPLACE.priority = 7
 ACTIONS.TY_OPEN_WORKPLACE.distance = TUNING.TY_WORKPLACE_INTERACT_DIST or 4
 ACTIONS.TY_OPEN_WORKPLACE.mount_valid = true
 
--- 客户端没有 ty_workplace 组件，靠 tag
--- 左键：空闲/生产中打开派工；可采时留给 PICK。右键：随时派工
+-- 合并 inspectable SCENE：避免多次 AddComponentAction 互相覆盖导致民宅打不开
 AddComponentAction("SCENE", "inspectable", function(inst, doer, actions, right)
+	if inst:HasTag("ty_npc_house") then
+		if not right then
+			table.insert(actions, ACTIONS.TY_OPEN_NPC_HOUSE)
+		end
+		return
+	end
+
 	if not inst:HasTag("ty_workplace") then
 		return
 	end
+	-- 左键：空闲/生产中打开派工；可采时留给 PICK。右键：随时派工
 	if right then
 		table.insert(actions, ACTIONS.TY_OPEN_WORKPLACE)
 		return

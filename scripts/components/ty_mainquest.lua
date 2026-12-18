@@ -1,6 +1,7 @@
 --[[
 	全员共享主线（主机）。
-	本章：顺天府水田引导 —— 开垦 / 栽种 → 顺天府吐出宅子套件。
+	本章：顺天府水田引导 —— 开垦 / 栽种 → 顺天府吐套件；
+	场景农夫站桩指导，放置民宅后才消失。
 ]]
 
 local QUEST_RADIUS = nil
@@ -18,6 +19,17 @@ local function DistSqToXZ(ax, az, bx, bz)
 	return dx * dx + dz * dz
 end
 
+local function FarmerSay(line)
+	if line == nil or line == "" then
+		return
+	end
+	local farmer = TheSim:FindFirstEntityWithTag("ty_quest_farmer")
+	if farmer ~= nil and farmer:IsValid() and farmer.components.talker ~= nil then
+		farmer.components.talker:Say(line)
+		farmer._ty_next_chatter = GetTime() + 20
+	end
+end
+
 local TyMainQuest = Class(function(self, inst)
 	assert(TheWorld.ismastersim, "ty_mainquest should not exist on the client!")
 
@@ -25,7 +37,9 @@ local TyMainQuest = Class(function(self, inst)
 	self.till_done = false
 	self.plant_done = false
 	self.reward_claimed = false
-	self.seeds_given = false
+	self.seeds_given = false -- 兼容旧档：现改为地上种子，不再送礼
+	self.farmer_dismissed = false
+	self.approached = false
 
 	self._on_tilled = function(_, data)
 		self:OnPaddyTilled(data)
@@ -33,9 +47,13 @@ local TyMainQuest = Class(function(self, inst)
 	self._on_planted = function(_, data)
 		self:OnRicePlanted(data)
 	end
+	self._on_kit_deployed = function(_, data)
+		self:OnHouseKitDeployed(data)
+	end
 
 	self.inst:ListenForEvent("ty_paddy_tilled", self._on_tilled)
 	self.inst:ListenForEvent("ty_rice_planted", self._on_planted)
+	self.inst:ListenForEvent("ty_house_kit_deployed", self._on_kit_deployed)
 
 	self.inst:DoTaskInTime(0, function()
 		if self.inst:IsValid() then
@@ -65,7 +83,7 @@ end
 function TyMainQuest:Sync()
 	local netinst = TheWorld ~= nil and TheWorld.net or nil
 	local stage = 0
-	if self.reward_claimed then
+	if self.farmer_dismissed or self.reward_claimed then
 		stage = 3
 	elseif self.till_done and self.plant_done then
 		stage = 2
@@ -92,7 +110,38 @@ function TyMainQuest:Sync()
 		till_done = self.till_done,
 		plant_done = self.plant_done,
 		reward_claimed = self.reward_claimed,
+		farmer_dismissed = self.farmer_dismissed,
 	})
+end
+
+function TyMainQuest:GetFarmerChatterLine()
+	if self.farmer_dismissed then
+		return nil
+	end
+	if self.reward_claimed then
+		return STRINGS.TY_MAINQUEST_CHAT_CLAIM
+			or "Go claim the kit at Shuntian, then place your house."
+	end
+	if self.plant_done and self.till_done then
+		return STRINGS.TY_MAINQUEST_CHAT_CLAIM
+			or "Go claim the kit at Shuntian, then place your house."
+	end
+	if self.till_done and not self.plant_done then
+		return STRINGS.TY_MAINQUEST_CHAT_PLANT
+			or "Water the paddy if it's dry, then plant the rice seeds."
+	end
+	return STRINGS.TY_MAINQUEST_CHAT_TILL
+		or "Take the plough and watering can. Till, water, then plant rice."
+end
+
+function TyMainQuest:OnQuestFarmerApproached(player)
+	if self.approached then
+		return false
+	end
+	self.approached = true
+	FarmerSay(self:GetFarmerChatterLine())
+	self:Sync()
+	return true
 end
 
 function TyMainQuest:TryCompleteReward()
@@ -113,17 +162,8 @@ function TyMainQuest:SpitHouseKit()
 		return false
 	end
 
-	local farmer = TheSim:FindFirstEntityWithTag("ty_quest_farmer")
+	-- 套件预装普通渔夫；场景任务农夫先留下指导
 	local resident_prefab = "ty_fisherman"
-	if farmer ~= nil and farmer:IsValid() then
-		-- 入住用普通渔夫占位；场景任务体移除
-		if farmer.prefab == "ty_quest_farmer" then
-			resident_prefab = "ty_fisherman"
-		else
-			resident_prefab = farmer.prefab
-		end
-		farmer:Remove()
-	end
 
 	local x, y, z = residence.Transform:GetWorldPosition()
 	local angle = math.random() * TWOPI
@@ -137,7 +177,8 @@ function TyMainQuest:SpitHouseKit()
 	end
 	kit:SetKitData({
 		level = 1,
-		slots = { [1] = resident_prefab },
+		-- 优先中间槽位 3
+		slots = { [3] = resident_prefab },
 	})
 	kit.Transform:SetPosition(kx, 0, kz)
 	if kit.components.inventoryitem ~= nil then
@@ -146,9 +187,39 @@ function TyMainQuest:SpitHouseKit()
 
 	self.reward_claimed = true
 	self:Sync()
+	FarmerSay(STRINGS.TY_MAINQUEST_CHAT_CLAIM
+		or "The prefecture left a house kit. Place it to settle.")
 	self.inst:PushEvent("ty_mainquest_reward_spit", { kit = kit })
-	print("[ty] mainquest: shuntian spat ty_house_kit")
+	print("[ty] mainquest: shuntian spat ty_house_kit (farmer stays)")
 	return true
+end
+
+function TyMainQuest:DismissQuestFarmer()
+	if self.farmer_dismissed then
+		return false
+	end
+	local farmer = TheSim:FindFirstEntityWithTag("ty_quest_farmer")
+	if farmer ~= nil and farmer:IsValid() then
+		local x, y, z = farmer.Transform:GetWorldPosition()
+		-- 玩家下线/进出世界那类烟尘
+		local fx = SpawnPrefab("spawn_fx_medium")
+		if fx ~= nil then
+			fx.Transform:SetPosition(x, y, z)
+		end
+		farmer:Remove()
+	end
+	self.farmer_dismissed = true
+	self:Sync()
+	print("[ty] mainquest: quest farmer dismissed")
+	return true
+end
+
+function TyMainQuest:OnHouseKitDeployed(data)
+	-- 任意宅子套件放下后，若奖励已吐出则送走场景农夫
+	if not self.reward_claimed or self.farmer_dismissed then
+		return
+	end
+	self:DismissQuestFarmer()
 end
 
 function TyMainQuest:OnPaddyTilled(data)
@@ -170,11 +241,13 @@ function TyMainQuest:OnPaddyTilled(data)
 	end
 	self.till_done = true
 	self:Sync()
+	FarmerSay(STRINGS.TY_MAINQUEST_CHAT_PLANT
+		or "Water the dry paddy with the can, then plant rice.")
 	self:TryCompleteReward()
 end
 
 function TyMainQuest:OnRicePlanted(data)
-	if self.plant_done or self.reward_claimed then
+	if self.plant_done then
 		return
 	end
 	local x = data ~= nil and data.x or nil
@@ -187,37 +260,18 @@ function TyMainQuest:OnRicePlanted(data)
 	end
 	self.plant_done = true
 	self:Sync()
+	-- 先发言引导领奖，再吐套件（农夫不消失）
+	FarmerSay(STRINGS.TY_MAINQUEST_CHAT_CLAIM
+		or "You can claim your reward at Shuntian Prefecture.")
 	self:TryCompleteReward()
 end
 
-function TyMainQuest:TryGiveStarterSeeds(player)
-	if self.seeds_given or player == nil or not player:IsValid() then
-		return false
-	end
-	if player.components.inventory == nil then
-		return false
-	end
-	for _ = 1, 3 do
-		local seed = SpawnPrefab("ty_rice_seeds_1")
-		if seed ~= nil then
-			player.components.inventory:GiveItem(seed)
-		end
-	end
-	self.seeds_given = true
-	if player.components.talker ~= nil then
-		player.components.talker:Say(STRINGS.TY_MAINQUEST_SEED_GIFT or "Take these rice seeds.")
-	end
-	local farmer = TheSim:FindFirstEntityWithTag("ty_quest_farmer")
-	if farmer ~= nil and farmer.components.talker ~= nil then
-		farmer.components.talker:Say(STRINGS.TY_MAINQUEST_ASK_TILL or "Please till a paddy and plant rice nearby.")
-	end
-	self:Sync()
-	return true
-end
-
 function TyMainQuest:GetObjectiveText()
-	if self.reward_claimed then
+	if self.farmer_dismissed then
 		return STRINGS.TY_MAINQUEST_OBJ_DONE or ""
+	end
+	if self.reward_claimed then
+		return STRINGS.TY_MAINQUEST_OBJ_PLACE_HOUSE or STRINGS.TY_MAINQUEST_OBJ_CLAIM or ""
 	end
 	if not self.till_done then
 		return STRINGS.TY_MAINQUEST_OBJ_TILL or ""
@@ -234,6 +288,8 @@ function TyMainQuest:OnSave()
 		plant_done = self.plant_done or nil,
 		reward_claimed = self.reward_claimed or nil,
 		seeds_given = self.seeds_given or nil,
+		farmer_dismissed = self.farmer_dismissed or nil,
+		approached = self.approached or nil,
 	}
 end
 
@@ -245,17 +301,26 @@ function TyMainQuest:OnLoad(data)
 	self.plant_done = data.plant_done == true
 	self.reward_claimed = data.reward_claimed == true
 	self.seeds_given = data.seeds_given == true
+	self.farmer_dismissed = data.farmer_dismissed == true
+	self.approached = data.approached == true
 end
 
 function TyMainQuest:LoadPostPass(newents, data)
 	self:Sync()
-	-- 两节点已完成但奖励未吐（例如当时没有顺天府）→ 再试一次
 	if self.till_done and self.plant_done and not self.reward_claimed then
 		self.inst:DoTaskInTime(1, function()
 			if self.inst:IsValid() then
 				self:TryCompleteReward()
 			end
 		end)
+	end
+	-- 奖励已领、房子可能已建但农夫还在（旧逻辑残留）→ 若已无场景农夫则只标记
+	if self.reward_claimed and not self.farmer_dismissed then
+		local farmer = TheSim:FindFirstEntityWithTag("ty_quest_farmer")
+		if farmer == nil then
+			self.farmer_dismissed = true
+			self:Sync()
+		end
 	end
 end
 

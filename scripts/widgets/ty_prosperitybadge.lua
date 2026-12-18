@@ -232,11 +232,11 @@ local function GetMainQuestObjectiveText()
 		return ""
 	end
 	local reward = netinst._ty_mq_reward ~= nil and netinst._ty_mq_reward:value()
-	if reward then
-		return STRINGS.TY_MAINQUEST_OBJ_DONE or ""
-	end
 	local till = netinst._ty_mq_till ~= nil and netinst._ty_mq_till:value()
 	local plant = netinst._ty_mq_plant ~= nil and netinst._ty_mq_plant:value()
+	if reward then
+		return STRINGS.TY_MAINQUEST_OBJ_PLACE_HOUSE or STRINGS.TY_MAINQUEST_OBJ_CLAIM or ""
+	end
 	if not till then
 		return STRINGS.TY_MAINQUEST_OBJ_TILL or ""
 	end

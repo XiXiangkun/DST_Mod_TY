@@ -100,6 +100,14 @@ local function OnSave(inst, data)
 	if data.harvestable then
 		data.picksleft = inst._picks_left
 	end
+	-- 显式写入用工进度/槽位引用（避免仅靠组件存档时丢引用）
+	local refs = nil
+	if inst.components.ty_workplace ~= nil then
+		local wpdata, wprefs = inst.components.ty_workplace:OnSave()
+		data.ty_workplace = wpdata
+		refs = wprefs
+	end
+	return refs
 end
 
 local function OnLoad(inst, data)
@@ -111,6 +119,15 @@ local function OnLoad(inst, data)
 		SetHarvestable(inst, def, true, data.picksleft)
 	else
 		SetHarvestable(inst, def, false)
+	end
+	if data.ty_workplace ~= nil and inst.components.ty_workplace ~= nil then
+		inst.components.ty_workplace:OnLoad(data.ty_workplace)
+	end
+end
+
+local function OnLoadPostPass(inst, newents, data)
+	if data ~= nil and data.ty_workplace ~= nil and inst.components.ty_workplace ~= nil then
+		inst.components.ty_workplace:LoadPostPass(newents, data.ty_workplace)
 	end
 end
 
@@ -203,6 +220,7 @@ local function MakeResourceFarm(def)
 
 		inst.OnSave = OnSave
 		inst.OnLoad = OnLoad
+		inst.OnLoadPostPass = OnLoadPostPass
 
 		return inst
 	end

@@ -15,6 +15,9 @@ local LEVEL_UNLOCKED_SLOTS = {
 	[5] = { [1] = true, [2] = true, [3] = true, [4] = true, [5] = true },
 }
 
+-- 入住优先：中间 → 两侧（3, 2, 4, 1, 5）
+local ASSIGN_SLOT_ORDER = { 3, 2, 4, 1, 5 }
+
 local function ClampLevel(level)
 	level = math.floor(tonumber(level) or 1)
 	if level < 1 then
@@ -123,7 +126,7 @@ function TyHouseResidents:FindSlotOf(npc)
 end
 
 function TyHouseResidents:FindFirstEmptyUnlockedSlot()
-	for i = 1, SLOT_COUNT do
+	for _, i in ipairs(ASSIGN_SLOT_ORDER) do
 		if self:IsSlotUnlocked(i) and self:GetResident(i) == nil then
 			return i
 		end
@@ -384,17 +387,13 @@ function TyHouseResidents:SyncSchedules()
 	for i = 1, SLOT_COUNT do
 		local npc = self:GetResident(i)
 		if npc ~= nil then
-			-- 已派工：上下班由生产建筑 SyncAttendance 管
-			if npc._ty_workplace ~= nil and npc._ty_workplace:IsValid() then
-				-- skip
-			else
-				local want_out = ShouldBeOutside(npc, isday)
-				local is_home = self:IsResidentHome(npc)
-				if want_out and is_home then
-					self:PutOutside(npc)
-				elseif not want_out and not is_home then
-					self:PutInside(npc)
-				end
+			-- 派工只占编制，人仍按宅子习性出门闲逛
+			local want_out = ShouldBeOutside(npc, isday)
+			local is_home = self:IsResidentHome(npc)
+			if want_out and is_home then
+				self:PutOutside(npc)
+			elseif not want_out and not is_home then
+				self:PutInside(npc)
 			end
 		end
 	end
@@ -433,9 +432,10 @@ function TyHouseResidents:ImportSnapshot(data)
 	end
 	self:SetLevel(data.level or 1)
 	local slots = data.slots or {}
+	-- 兼容数组/哈希两种存法
 	for i = 1, SLOT_COUNT do
-		local prefab = slots[i]
-		if prefab ~= nil and prefab ~= "" and self:IsSlotUnlocked(i) and self:GetResident(i) == nil then
+		local prefab = slots[i] or slots[tostring(i)]
+		if type(prefab) == "string" and prefab ~= "" and self:IsSlotUnlocked(i) and self:GetResident(i) == nil then
 			local npc = SpawnPrefab(prefab)
 			if npc ~= nil then
 				local ok = self:Assign(npc, i)
@@ -446,6 +446,12 @@ function TyHouseResidents:ImportSnapshot(data)
 		end
 	end
 	self:SyncNet()
+	-- 延后 dual sync，确保客户端 net 收到住户列表
+	self.inst:DoTaskInTime(0, function()
+		if self.inst:IsValid() then
+			self:SyncNet()
+		end
+	end)
 end
 
 function TyHouseResidents:OnRemoveFromEntity()
@@ -509,5 +515,6 @@ end
 
 TyHouseResidents.SLOT_COUNT = SLOT_COUNT
 TyHouseResidents.LEVEL_UNLOCKED_SLOTS = LEVEL_UNLOCKED_SLOTS
+TyHouseResidents.ASSIGN_SLOT_ORDER = ASSIGN_SLOT_ORDER
 
 return TyHouseResidents

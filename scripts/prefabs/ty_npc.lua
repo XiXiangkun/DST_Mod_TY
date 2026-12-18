@@ -163,26 +163,72 @@ MakeNPC({
 	assets = {
 		Asset("ANIM", "anim/ty_w_fisherman.zip"),
 	},
-	walkspeed = TUNING.TY_FISHERMAN_WALK_SPEED,
-	runspeed = TUNING.TY_FISHERMAN_RUN_SPEED,
+	walkspeed = 0,
+	runspeed = 0,
 	sg = "SGty_fisherman",
-	brain = "brains/ty_fishermanbrain",
+	brain = "brains/ty_questfarmerbrain",
 	master_postinit = function(inst)
 		inst:DoTaskInTime(0, function()
-			if inst:IsValid() and inst.components.knownlocations ~= nil then
+			if not inst:IsValid() then
+				return
+			end
+			if inst.components.knownlocations ~= nil then
 				inst.components.knownlocations:RememberLocation("home", inst:GetPosition(), true)
+			end
+			if inst.components.locomotor ~= nil then
+				inst.components.locomotor:Stop()
+				inst.components.locomotor:SetExternalSpeedMultiplier(inst, "ty_quest_stand", 0)
+			end
+			-- 场景水壶灌满（世界生成放下的可能是空的）
+			local x, y, z = inst.Transform:GetWorldPosition()
+			local ents = TheSim:FindEntities(x, y, z, 10, nil, { "INLIMBO" })
+			for _, ent in ipairs(ents) do
+				if ent.prefab == "wateringcan" and ent.components.finiteuses ~= nil then
+					local maxu = ent.components.finiteuses.total
+						or TUNING.WATERINGCAN_USES
+						or 40
+					ent.components.finiteuses:SetUses(maxu)
+				end
 			end
 		end)
 
 		local function OnPlayerNear(farmer)
 			local player = FindClosestPlayerToInst(farmer, 6, true)
 			if player ~= nil and TheWorld.components.ty_mainquest ~= nil then
-				TheWorld.components.ty_mainquest:TryGiveStarterSeeds(player)
+				TheWorld.components.ty_mainquest:OnQuestFarmerApproached(player)
 			end
 		end
 
 		inst:AddComponent("playerprox")
 		inst.components.playerprox:SetDist(4, 6)
 		inst.components.playerprox:SetOnPlayerNear(OnPlayerNear)
+
+		-- 循环指导发言（约 25~35 秒一次，不刷屏）
+		local CHATTER_MIN = 25
+		local CHATTER_MAX = 35
+		inst:DoPeriodicTask(1, function()
+			if not inst:IsValid() or inst.components.talker == nil then
+				return
+			end
+			local now = GetTime()
+			if inst._ty_next_chatter ~= nil and now < inst._ty_next_chatter then
+				return
+			end
+			-- 附近没玩家就不说
+			local player = FindClosestPlayerToInst(inst, 12, true)
+			if player == nil then
+				return
+			end
+			local line = nil
+			local q = TheWorld.components.ty_mainquest
+			if q ~= nil then
+				line = q:GetFarmerChatterLine()
+			end
+			if line == nil or line == "" then
+				return
+			end
+			inst.components.talker:Say(line)
+			inst._ty_next_chatter = now + CHATTER_MIN + math.random() * (CHATTER_MAX - CHATTER_MIN)
+		end)
 	end,
 })

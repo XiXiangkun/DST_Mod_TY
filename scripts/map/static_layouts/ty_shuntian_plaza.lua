@@ -85,6 +85,61 @@ return {
           visible = true,
           properties = {}
         },
+        {
+          name = "",
+          type = "ty_rice_seeds_1",
+          shape = "rectangle",
+          x = 180,
+          y = 360,
+          width = 0,
+          height = 0,
+          visible = true,
+          properties = {}
+        },
+        {
+          name = "",
+          type = "ty_rice_seeds_1",
+          shape = "rectangle",
+          x = 195,
+          y = 365,
+          width = 0,
+          height = 0,
+          visible = true,
+          properties = {}
+        },
+        {
+          name = "",
+          type = "ty_rice_seeds_1",
+          shape = "rectangle",
+          x = 210,
+          y = 355,
+          width = 0,
+          height = 0,
+          visible = true,
+          properties = {}
+        },
+        {
+          name = "",
+          type = "pumpkin_lantern",
+          shape = "rectangle",
+          x = 140,
+          y = 300,
+          width = 0,
+          height = 0,
+          visible = true,
+          properties = {}
+        },
+        {
+          name = "",
+          type = "wateringcan",
+          shape = "rectangle",
+          x = 220,
+          y = 310,
+          width = 0,
+          height = 0,
+          visible = true,
+          properties = {}
+        },
       }
     },
   }
