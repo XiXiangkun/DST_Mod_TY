@@ -35,6 +35,9 @@
 -- c_ty_peachtree()       身前生成桃树
 -- c_ty_willow()          身前生成柳树
 -- c_ty_pine()            身前生成松树
+-- c_ty_waterview()       身前生成翠庭水榭
+-- c_ty_lake()            身前生成翠庭湖（含翠庭水榭）
+-- c_ty_garden_decor()    身前生成全部园林装饰
 -- c_ty_plough()          给予犁 x1
 -- c_ty_turf()            给予石砖 x20
 -- c_ty_turf_tiles()      给予地砖地皮 x20
@@ -594,6 +597,57 @@ end
 
 function c_ty_pine()
 	c_ty_spawn_tree("ty_pine")
+end
+
+function c_ty_waterview()
+	c_ty_spawn_tree("ty_waterview")
+end
+
+function c_ty_lake()
+	local player = ConsoleCommandPlayer()
+	if player == nil then
+		return
+	end
+	local x, y, z = player.Transform:GetWorldPosition()
+	local angle = (player.Transform:GetRotation() or 0) * DEGREES
+	local lake = SpawnPrefab("ty_lake")
+	if lake == nil then
+		print("[ty] failed to spawn ty_lake")
+		return
+	end
+	local distance = 9
+	lake.Transform:SetPosition(x + math.cos(angle) * distance, 0, z - math.sin(angle) * distance)
+	print("[ty] spawned ty_lake")
+end
+
+function c_ty_garden_decor()
+	local player = ConsoleCommandPlayer()
+	if player == nil then
+		return
+	end
+	local x, y, z = player.Transform:GetWorldPosition()
+	local angle = (player.Transform:GetRotation() or 0) * DEGREES
+	local fx, fz = math.cos(angle), -math.sin(angle)
+	local names = {
+		"ty_frogstatue",
+		"ty_frogstatue_angry",
+		"ty_decor_lotus",
+		"ty_pool_lotus",
+		"ty_flower",
+		"ty_hill",
+	}
+	for i, name in ipairs(names) do
+		local col = (i - 1) % 3
+		local row = math.floor((i - 1) / 3)
+		local side = (col - 1) * 5
+		local forward = 4 + row * 5
+		local inst = SpawnPrefab(name)
+		if inst ~= nil then
+			inst.Transform:SetPosition(x + fx * forward - fz * side, 0, z + fz * forward + fx * side)
+		else
+			print("[ty] failed to spawn "..name)
+		end
+	end
 end
 
 function c_ty_plough()

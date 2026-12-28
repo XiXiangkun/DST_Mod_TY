@@ -32,5 +32,19 @@ for _, v in ipairs(ITEMS) do
 	RegisterInventoryItemAtlas("images/inventoryimages/ty_items.xml", v..".tex")
 end
 
+-- 园林装饰制作图标
+table.insert(Assets, Asset("ATLAS", "images/inventoryimages/ty_garden_decor.xml"))
+table.insert(Assets, Asset("IMAGE", "images/inventoryimages/ty_garden_decor.tex"))
+for _, v in ipairs({
+	"ty_frogstatue",
+	"ty_frogstatue_angry",
+	"ty_decor_lotus",
+	"ty_pool_lotus",
+	"ty_flower",
+	"ty_hill",
+}) do
+	RegisterInventoryItemAtlas("images/inventoryimages/ty_garden_decor.xml", v..".tex")
+end
+
 -- 用于地图的图标
 AddMinimapAtlas("images/ty_minimaps.xml")

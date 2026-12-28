@@ -126,6 +126,191 @@ TUNING.TY_PROSPERITY_UNLOCKS = {
 -- 主线：顺天府水田引导判定半径
 TUNING.TY_MAINQUEST_RADIUS = 16
 
+--------------------------------------------------------------------------
+-- 顺天府小镇（世界生成）
+-- 地形生成后，街道沿顺天府的陆地延伸；重新生成世界后生效。
+-- 未特别注明的距离单位均为地皮格（1 格 = 4 个世界单位）。
+-- 地皮名对应 WORLD_TILES：ROAD 鹅卵石路，TY_TILES 地砖，TY_GARDEN 花园，GRASS 草地
+TUNING.TY_SHUNTIAN_TOWN = {
+	-- 街道
+	road_width = 2,          -- 1~4
+	max_radius = 0,          -- 小镇最大半径；0 表示覆盖整个顺天府陆地
+	street_spacing = 12,     -- 街道分支之间的大致间距，越大街道越少
+	max_branches = 12,       -- 最多连接多少个分支区域
+	turn_cost = 2.5,         -- 转弯代价，越大街道越直
+	edge_avoidance = 2,      -- 街道避开地形边缘的程度
+	extend_streets = true,   -- 街道末端继续向地形边缘延伸
+	extension_length = 8,    -- 每条街道末端最多继续延伸的长度
+	loop_count = 2,          -- 额外连接的环形街道数量
+
+	-- 中心广场和不规则边界
+	plaza_half = 3,          -- 府衙广场的大致半径
+	edge_width = 3,          -- 街道两侧花园地皮的基础宽度
+	edge_variation = 1.5,    -- 花园边界的起伏程度
+	farming_space = true,    -- 在任务农夫附近留出开垦水田的空地
+
+	road_tile = "ROAD",
+	plaza_tile = "TY_TILES",
+	yard_tile = "TY_GARDEN",
+	park_tile = "GRASS",
+
+	-- 核心房间尽量干净，布景由生成器自己摆
+	core_distributepercent = 0.015,
+	-- 城郊草地房间数量
+	grass_rooms = 3,
+
+	-- 沿街建筑，按顺序放置；spacing 为与其他建筑的最小间距
+	building_spacing = 2.5,
+	buildings = {
+		{ prefab = "ty_residence_shuntian", plaza = true },
+		{ prefab = "ty_fisherman_house", unique = true },
+		{ prefab = "ty_fisherman_shop" },
+		{ prefab = "ty_farmhouse" },
+		{ prefab = "ty_house" },
+		{ prefab = "ty_house" },
+		{ prefab = "ty_pethouse" },
+	},
+
+	-- 主线道具：相对顺天府中心的地皮偏移
+	quest = {
+		{ prefab = "ty_quest_farmer", dx = -2, dy = 0 },
+		{ prefab = "ty_plough",       dx = -3, dy = 1 },
+		{ prefab = "wateringcan",     dx = -3, dy = 0 },
+		{ prefab = "ty_rice_seeds_1", dx = -2, dy = -1 },
+		{ prefab = "ty_rice_seeds_1", dx = -3, dy = -1 },
+		{ prefab = "ty_rice_seeds_1", dx = -1, dy = -1 },
+		{ prefab = "pumpkin_lantern", dx = 2,  dy = 0 },
+	},
+
+	-- 木栅栏小院。每个小院的门直接朝向街道。
+	courtyards = {
+		enabled = true,
+		gap = 0,                 -- 相邻小院之间额外留出的地皮格数
+		connect_distance = 8,    -- 街道旁空间不足时，允许用多长的小路连接院门和街道；0 表示关闭
+		spread = 10,             -- 小院之间希望保持的距离
+		mirror = true,           -- 随机左右镜像
+		fence = "fence",
+		gate = "fence_gate",
+		gate_width = 2,          -- 1 为单门，2 为双开门
+		gate_open = false,       -- 初始是否打开院门
+		tile = "TY_GARDEN",
+		path_tile = "ROAD",
+		path_length = 2,         -- 从院门向内铺设的小径长度
+
+		-- 每一项是一种小院布景，默认各生成 1 个。
+		-- 添加、删除或复制下面的条目即可改变小院；count 可设置该布景生成的数量。
+		-- enabled = false 可暂时关闭某一种小院。
+		-- width：沿街道方向的宽度；depth：向内的深度。
+		-- objects：填写物体和数量，位置会自动安排，并留出院门进入的通道。
+		-- 如需指定位置，可额外填写 u、v：从院子左前角计算，u 沿街道向右，v 向院子内部。
+		-- 每个小院还可单独填写 gate_index（院门在第几格）、tile、path_tile、path_length。
+		-- fenced：true 生成围栏和院门，false 生成开放式庭院。
+		-- fence：围栏类型，"fence" 木栅栏，"wall_wood" 木墙，"wall_hay" 草墙，"wall_stone" 石墙。
+		-- 宅子位置：u、v 的单位是地皮格。u 从左侧向右，v 从院门一侧向院子内部；删除 u、v 则自动摆放。
+		-- mirror：小院可单独设置是否随机左右镜像；false 时保持填写的左右位置。
+		-- ty_lake 会自动在湖中央生成翠庭水榭。
+		templates = {
+			{
+				name = "湖景院",
+				count = 1,
+				width = 6, depth = 6,
+				tile = "TY_GARDEN",
+				fenced = true,
+				fence = "wall_wood",
+				objects = {
+					{ prefab = "ty_house", count = 1 }, -- 民宅
+					{ prefab = "ty_lake", count = 1 }, -- 翠庭湖 + 翠庭水榭
+					{ prefab = "ty_hill", count = 1 }, -- 庭院假山
+				},
+			},
+			{
+				name = "蛙石荷花院",
+				count = 1,
+				width = 5, depth = 5,
+				tile = "TY_GARDEN",
+				fenced = true,
+				fence = "fence",
+				objects = {
+					{ prefab = "ty_house", count = 1, u = 1.25, v = 3 }, -- 民宅
+					{ prefab = "ty_frogstatue",       count = 1 }, -- 眠蛙石像
+					{ prefab = "ty_frogstatue_angry", count = 1 }, -- 怒蛙石像
+					{ prefab = "ty_decor_lotus",      count = 1 }, -- 荷花水缸
+				},
+			},
+			{
+				name = "桃树院",
+				count = 1,
+				width = 6, depth = 4,
+				tile = "TY_GARDEN",
+				fenced = true,
+				fence = "fence",
+				objects = {
+					{ prefab = "ty_house", count = 1, u = 3, v = 3 }, -- 民宅
+					{ prefab = "ty_peachtree", count = 3 }, -- 桃树
+				},
+			},
+		},
+
+		-- 自动摆放时使用的物体占用半径，单位为世界单位
+		object_spacing = 1,      -- 院内物体之间额外留出的距离，单位为世界单位
+		default_radius = 0.8,
+		object_radii = {
+			ty_lake = 4.1,
+			ty_hill = 1.3,
+			ty_house = 1.5,
+			ty_fisherman_house = 1.5,
+			ty_farmhouse = 1.5,
+			ty_fisherman_shop = 1.2,
+			ty_pethouse = 0.8,
+			ty_frogstatue = 0.7,
+			ty_frogstatue_angry = 0.7,
+			ty_decor_lotus = 1,
+			ty_pool_lotus = 1.3,
+			ty_flower = 0.5,
+			ty_peachtree = 1,
+			ty_willow = 1,
+			ty_pine = 1,
+			pumpkin_lantern = 0.4,
+			flower = 0.3,
+		},
+	},
+
+	-- 公园：沿街的不规则草地，中央放置翠庭湖（自动生成水榭）
+	park = true,
+	park_radius = 3,
+	park_lake = true,
+
+	-- 沿街 / 院落布景
+	scenery = {
+		roadside_trees = { prefab = "ty_peachtree", spacing = 3, max = 16 },
+		yard_trees = {
+			{ prefab = "ty_willow", count = 4 },
+			{ prefab = "ty_pine", count = 3 },
+		},
+		park_prefabs = {
+			{ prefab = "flower", count = 8 },
+			{ prefab = "ty_peachtree", count = 2 },
+			{ prefab = "sapling", count = 3 },
+		},
+		lamps = { prefab = "pumpkin_lantern", spacing = 5, max = 12 },
+		yard_clutter = {
+			{ prefab = "grass", count = 4 },
+			{ prefab = "berrybush", count = 2 },
+		},
+	},
+
+	-- 生成小镇时清除的原生杂物；其他原有实体会保留并避开
+	clear_prefabs = {
+		"flower", "flower_evil", "grass", "sapling", "twiggytree",
+		"berrybush", "berrybush_juicy", "carrot_planted", "flint", "rocks",
+		"rock1", "rock2", "rock_flintless", "deciduoustree", "evergreen",
+		"evergreen_sparse", "blue_mushroom", "green_mushroom", "red_mushroom",
+		"twigs", "cutgrass", "petals",
+	},
+	-- 不阻挡建造、也不需要清除的环境实体
+	ignore_prefabs = { "fireflies", "butterfly", "birds", "crow", "robin", "robin_winter", "canary" },
+}
+
 -- 生产建筑派工
 TUNING.TY_WORKPLACE_MAX_WORKERS = 3
 TUNING.TY_WORKPLACE_INTERACT_DIST = 4

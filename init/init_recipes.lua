@@ -151,3 +151,32 @@ AddRecipe2(
 	},
 	{ "STRUCTURES" }
 )
+
+-- 园林装饰
+local GARDEN_DECOR = {
+	{ name = "ty_frogstatue", ingredients = { { "cutstone", 2 }, { "rocks", 3 } }, spacing = 1.5, tech = TECH.SCIENCE_ONE },
+	{ name = "ty_frogstatue_angry", ingredients = { { "cutstone", 2 }, { "rocks", 3 } }, spacing = 1.5, tech = TECH.SCIENCE_ONE },
+	{ name = "ty_decor_lotus", ingredients = { { "cutstone", 2 }, { "petals", 4 } }, spacing = 2, tech = TECH.SCIENCE_ONE },
+	{ name = "ty_pool_lotus", ingredients = { { "cutstone", 4 }, { "petals", 6 } }, spacing = 3, tech = TECH.SCIENCE_ONE },
+	{ name = "ty_flower", ingredients = { { "petals", 4 }, { "cutgrass", 2 } }, spacing = 1, tech = TECH.NONE },
+	{ name = "ty_hill", ingredients = { { "cutstone", 4 }, { "rocks", 6 } }, spacing = 3, tech = TECH.SCIENCE_ONE },
+}
+
+for _, def in ipairs(GARDEN_DECOR) do
+	local ingredients = {}
+	for _, ingredient in ipairs(def.ingredients) do
+		table.insert(ingredients, Ingredient(ingredient[1], ingredient[2]))
+	end
+	AddRecipe2(
+		def.name,
+		ingredients,
+		def.tech,
+		{
+			placer = def.name.."_placer",
+			min_spacing = def.spacing,
+			atlas = MODROOT.."images/inventoryimages/ty_garden_decor.xml",
+			image = def.name..".tex",
+		},
+		{ "DECOR" }
+	)
+end

@@ -19,4 +19,7 @@ PrefabFiles = {
 	"ty_turf",
 	"ty_pethouse",
 	"ty_residence_shuntian",
+	"ty_waterview",
+	"ty_lake",
+	"ty_garden_decor",
 }

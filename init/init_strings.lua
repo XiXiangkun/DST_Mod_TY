@@ -142,6 +142,32 @@ if lang == "en" then
 		CHOPPED = "Just a stump now.",
 		BURNING = "It's on fire!",
 	}
+	STRINGS.NAMES.TY_FROGSTATUE = "Sleeping Frog Statue"
+	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_FROGSTATUE = "This stone frog looks like it's having a lovely nap."
+	STRINGS.RECIPE_DESC.TY_FROGSTATUE = "A peaceful frog statue for your garden."
+	STRINGS.NAMES.TY_FROGSTATUE_ANGRY = "Grumpy Frog Statue"
+	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_FROGSTATUE_ANGRY = "It looks like it's guarding the garden very seriously."
+	STRINGS.RECIPE_DESC.TY_FROGSTATUE_ANGRY = "A stern frog statue for your garden."
+	STRINGS.NAMES.TY_DECOR_LOTUS = "Lotus Basin"
+	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_DECOR_LOTUS = "Lotus flowers are blooming in the still water."
+	STRINGS.RECIPE_DESC.TY_DECOR_LOTUS = "A ceramic basin filled with lotus flowers."
+	STRINGS.NAMES.TY_POOL_LOTUS = "Lotus Pond"
+	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_POOL_LOTUS = "A lovely little pond. The lotus leaves are floating gently."
+	STRINGS.RECIPE_DESC.TY_POOL_LOTUS = "A stone-edged pond filled with lotus flowers."
+	STRINGS.NAMES.TY_FLOWER = "White Lily Cluster"
+	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_FLOWER = "These white lilies smell wonderful."
+	STRINGS.RECIPE_DESC.TY_FLOWER = "A decorative cluster of white lilies."
+	STRINGS.NAMES.TY_HILL = "Garden Rockery"
+	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_HILL = "What an interestingly shaped rock."
+	STRINGS.RECIPE_DESC.TY_HILL = "A tall ornamental rockery for your garden."
+	STRINGS.NAMES.TY_LAKE = "Emerald Garden Lake"
+	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_LAKE = "A clear, peaceful lake in the middle of the garden."
+	STRINGS.NAMES.TY_WATERVIEW = "Emerald Garden Waterside"
+	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_WATERVIEW = {
+		GENERIC = "Clear water and lush greenery. A peaceful place.",
+		BIRD = "A kingfisher is resting on the branch.",
+		SLEEPING = "The kingfisher is sleeping soundly.",
+	}
 	STRINGS.NAMES.TY_WILLOW = "Willow"
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_WILLOW = {
 		GENERIC = "A willow tree.",
@@ -365,6 +391,32 @@ else
 		GENERIC = "一棵桃树。",
 		CHOPPED = "只剩树桩了。",
 		BURNING = "着火了！",
+	}
+	STRINGS.NAMES.TY_FROGSTATUE = "眠蛙石像"
+	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_FROGSTATUE = "这只石青蛙好像正在做个美梦。"
+	STRINGS.RECIPE_DESC.TY_FROGSTATUE = "一座安然熟睡的青蛙石像，用于装饰庭院。"
+	STRINGS.NAMES.TY_FROGSTATUE_ANGRY = "怒蛙石像"
+	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_FROGSTATUE_ANGRY = "它看起来正在认真地看守庭院。"
+	STRINGS.RECIPE_DESC.TY_FROGSTATUE_ANGRY = "一座表情严肃的青蛙石像，用于装饰庭院。"
+	STRINGS.NAMES.TY_DECOR_LOTUS = "荷花水缸"
+	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_DECOR_LOTUS = "水缸里的荷花开得正盛。"
+	STRINGS.RECIPE_DESC.TY_DECOR_LOTUS = "种有荷花的陶制水缸。"
+	STRINGS.NAMES.TY_POOL_LOTUS = "石砌荷花池"
+	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_POOL_LOTUS = "荷叶静静地浮在水面上。"
+	STRINGS.RECIPE_DESC.TY_POOL_LOTUS = "带石质池沿的观赏荷花池。"
+	STRINGS.NAMES.TY_FLOWER = "百合花丛"
+	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_FLOWER = "白色百合散发出淡淡的清香。"
+	STRINGS.RECIPE_DESC.TY_FLOWER = "用于装饰庭院的白色百合花丛。"
+	STRINGS.NAMES.TY_HILL = "庭院假山"
+	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_HILL = "这块石头的形状真奇特。"
+	STRINGS.RECIPE_DESC.TY_HILL = "高大的观赏假山，用于装饰庭院。"
+	STRINGS.NAMES.TY_LAKE = "翠庭湖"
+	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_LAKE = "庭院里的一汪清湖，湖水清澈平静。"
+	STRINGS.NAMES.TY_WATERVIEW = "翠庭水榭"
+	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_WATERVIEW = {
+		GENERIC = "碧水清波，草木葱郁，真是个清幽的地方。",
+		BIRD = "一只翠鸟正停在枝头歇息。",
+		SLEEPING = "翠鸟在枝头睡得正香。",
 	}
 	STRINGS.NAMES.TY_WILLOW = "柳树"
 	STRINGS.CHARACTERS.GENERIC.DESCRIBE.TY_WILLOW = {

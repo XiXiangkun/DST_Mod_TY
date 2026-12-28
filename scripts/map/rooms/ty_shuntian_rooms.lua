@@ -1,9 +1,11 @@
 --[[
-	顺天府地形房间（草原）
-	写法对齐 Montfluv XiaociMountainArea / 官方 LightningBluffOasis：
-	- required_prefabs 与静态布局里的 type 同名
-	- countstaticlayouts 强制中心布局
+	顺天府地形房间（草原小镇）
+	核心房间放置府衙；地形生成后在整个顺天府陆地生成小镇。
+	随机杂物密度读 TUNING.TY_SHUNTIAN_TOWN.core_distributepercent
 ]]
+
+local town = (TUNING ~= nil and TUNING.TY_SHUNTIAN_TOWN) or {}
+local core_density = town.core_distributepercent or 0.015
 
 AddRoom("TyShuntianCore", {
 	colour = { r = 0.45, g = 0.75, b = 0.35, a = 0.5 },
@@ -14,17 +16,10 @@ AddRoom("TyShuntianCore", {
 		countstaticlayouts = {
 			["TyShuntianPlaza"] = 1,
 		},
-		-- 固定数量、房间内随机落点（草 / 树苗 / 浆果丛）
-		countprefabs = {
-			berrybush = function() return math.random(2, 3) end,
-			grass = function() return math.random(5, 8) end,
-			sapling = function() return math.random(5, 8) end,
-		},
-		distributepercent = 0.08,
+		distributepercent = core_density,
 		distributeprefabs = {
-			flower = 0.4,
-			deciduoustree = 0.08,
-			fireflies = 0.02,
+			flower = 0.5,
+			fireflies = 0.05,
 		},
 	},
 })

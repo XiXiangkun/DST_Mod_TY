@@ -1,4 +1,4 @@
--- 仿 Montfluv sh_migutreegarden / 官方 Oasis：地皮全 0（不改房间地皮），只在中心放顺天府
+-- 旧版 8x8 广场布局。现行小镇由 scripts/map/ty_shuntian_town.lua 按 TUNING.TY_SHUNTIAN_TOWN 生成。
 return {
   version = "1.1",
   luaversion = "5.1",
