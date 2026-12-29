@@ -171,15 +171,39 @@ TUNING.TY_SHUNTIAN_TOWN = {
 		{ prefab = "ty_pethouse" },
 	},
 
-	-- 主线道具：相对顺天府中心的地皮偏移
+	-- 求助场景：单独放在小镇边缘，用小路接到街道。
+	-- u、v 以地皮格计，从这块地朝向街道的左前角算起；u 向右，v 向内。
+	-- barren = true 时使用官方枯萎外观。
+	quest_plot = {
+		enabled = true,
+		width = 6,
+		depth = 5,
+		min_distance = 10,       -- 与小镇中心的最小距离
+		edge_clearance = 5,      -- 优先放在离地形边缘不超过这么多格的位置
+		connect_distance = 8,    -- 接到街道的小路最长格数
+		tile = "GRASS",
+		path_tile = "ROAD",
+		-- 中间留给玩家开垦的空地，范围内不摆放物体
+		till = { u0 = 1.6, v0 = 2.1, u1 = 4.4, v1 = 3.8 },
+	},
 	quest = {
-		{ prefab = "ty_quest_farmer", dx = -2, dy = 0 },
-		{ prefab = "ty_plough",       dx = -3, dy = 1 },
-		{ prefab = "wateringcan",     dx = -3, dy = 0 },
-		{ prefab = "ty_rice_seeds_1", dx = -2, dy = -1 },
-		{ prefab = "ty_rice_seeds_1", dx = -3, dy = -1 },
-		{ prefab = "ty_rice_seeds_1", dx = -1, dy = -1 },
-		{ prefab = "pumpkin_lantern", dx = 2,  dy = 0 },
+		{ prefab = "ty_quest_farmer", u = 3.0, v = 0.9 },
+		{ prefab = "ty_plough",       u = 1.5, v = 0.8 },
+		{ prefab = "wateringcan",     u = 4.5, v = 0.8 },
+		{ prefab = "ty_rice_seeds_1", u = 2.2, v = 1.5 },
+		{ prefab = "ty_rice_seeds_1", u = 3.0, v = 1.6 },
+		{ prefab = "ty_rice_seeds_1", u = 3.8, v = 1.5 },
+		{ prefab = "pumpkin_lantern", u = 5.2, v = 0.45 },
+		{ prefab = "berrybush", u = 0.6, v = 4.3, barren = true },
+		{ prefab = "berrybush", u = 2.0, v = 4.4, barren = true },
+		{ prefab = "berrybush", u = 4.0, v = 4.4, barren = true },
+		{ prefab = "berrybush", u = 5.4, v = 4.2, barren = true },
+		{ prefab = "grass", u = 0.5, v = 2.6, barren = true },
+		{ prefab = "grass", u = 5.5, v = 2.8, barren = true },
+		{ prefab = "grass", u = 0.7, v = 3.5, barren = true },
+		{ prefab = "twigs", u = 1.1, v = 3.9 },
+		{ prefab = "twigs", u = 4.9, v = 3.7 },
+		{ prefab = "twigs", u = 5.3, v = 1.8 },
 	},
 
 	-- 木栅栏小院。每个小院的门直接朝向街道。

@@ -352,6 +352,16 @@ AddModRPCHandler(TY_RPC, "WorkplaceUnassign", function(player, farm, slot)
 	SendModRPCToClient(GetClientModRPC(TY_RPC, "WorkplaceIdleList"), player.userid, farm, unpack(idle))
 end)
 
+AddModRPCHandler(TY_RPC, "MainQuestClaim", function(player, stage_id)
+	if player == nil or type(stage_id) ~= "string" then
+		return
+	end
+	if TheWorld == nil or TheWorld.components.ty_mainquest == nil then
+		return
+	end
+	TheWorld.components.ty_mainquest:TryClaimStage(stage_id)
+end)
+
 ---------------------------------------------------------------------------
 -- 通用宅 GOHOME：避免默认分支把 NPC Remove()
 ---------------------------------------------------------------------------

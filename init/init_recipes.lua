@@ -107,6 +107,38 @@ AddRecipe2(
 )
 
 AddRecipe2(
+	"ty_forestfarm",
+	{
+		Ingredient("boards", 4),
+		Ingredient("log", 8),
+		Ingredient("rope", 2),
+	},
+	TECH.SCIENCE_ONE,
+	{
+		placer = "ty_forestfarm_placer",
+		min_spacing = 2.5,
+		image = "cutgrass.tex",
+	},
+	{ "STRUCTURES" }
+)
+
+AddRecipe2(
+	"ty_mine",
+	{
+		Ingredient("boards", 4),
+		Ingredient("cutstone", 4),
+		Ingredient("rocks", 8),
+	},
+	TECH.SCIENCE_ONE,
+	{
+		placer = "ty_mine_placer",
+		min_spacing = 2.5,
+		image = "rocks.tex",
+	},
+	{ "STRUCTURES" }
+)
+
+AddRecipe2(
 	"ty_pethouse",
 	{
 		Ingredient("boards", 3),

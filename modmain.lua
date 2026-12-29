@@ -6,6 +6,7 @@ GLOBAL.setmetatable(env, {
 
 modimport("init/init_tiles")
 modimport("init/init_tuning")
+modimport("init/init_mainquest")
 modimport("init/init_assets")
 modimport("init/init_prefabs")
 modimport("init/init_strings")

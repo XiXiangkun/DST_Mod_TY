@@ -231,6 +231,9 @@ function TyWorkplace:Assign(npc, slot)
 	self:TakeOwnership(npc)
 	self:SyncAttendance()
 	self.inst:PushEvent("ty_workplace_assigned", { slot = slot, npc = npc })
+	if TheWorld ~= nil then
+		TheWorld:PushEvent("ty_workplace_assigned", { farm = self.inst, slot = slot, npc = npc })
+	end
 	return true
 end
 

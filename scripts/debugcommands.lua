@@ -20,7 +20,7 @@
 -- c_ty_house_assign([slot],[prefab]) 附近空槽塞人（默认渔夫 / 首个空槽）
 -- c_ty_house_info()      打印附近民宅等级/槽位
 -- c_ty_mainquest()       打印主线进度
--- c_ty_mainquest_spit()  强制顺天府吐套件（调试）
+-- c_ty_mainquest_spit()  领取当前可领的第一档奖励（调试）
 -- c_ty_fisherman_shop()  身前放置铺面（未挂牌）
 -- c_ty_license_shop()    给附近最近铺面强制挂牌（调试，不耗电子元件）
 -- c_ty_fisherman()       身前生成渔夫（wilson + ty_w_fisherman，不挂小屋）
@@ -310,14 +310,24 @@ function c_ty_mainquest()
 		return
 	end
 	local q = TheWorld.components.ty_mainquest
-	print(string.format(
-		"[ty] mainquest till=%s plant=%s reward=%s seeds=%s obj=%s",
-		tostring(q.till_done),
-		tostring(q.plant_done),
-		tostring(q.reward_claimed),
-		tostring(q.seeds_given),
-		tostring(q:GetObjectiveText())
-	))
+	q:Evaluate()
+	local state = q:GetDisplayState()
+	print(string.format("[ty] mainquest prosperity=%d done=%d/%d obj=%s",
+		state.prosperity or 0, state.done or 0, state.total or 0, tostring(q:GetObjectiveText())))
+	for _, task in ipairs((TUNING.TY_MAINQUEST and TUNING.TY_MAINQUEST.tasks) or {}) do
+		local row = state.tasks[task.id]
+		if row ~= nil then
+			print(string.format("  %s done=%s rank=%d progress=%d/%d",
+				task.id, tostring(row.done), row.rank or 0, row.progress or 0, row.goal or 1))
+		end
+	end
+	for _, stage in ipairs((TUNING.TY_MAINQUEST and TUNING.TY_MAINQUEST.stages) or {}) do
+		local row = state.stages[stage.id]
+		if row ~= nil then
+			print(string.format("  %s threshold=%d ready=%s claimed=%s",
+				stage.id, stage.threshold or 0, tostring(row.ready), tostring(row.claimed)))
+		end
+	end
 end
 
 function c_ty_mainquest_spit()
@@ -326,11 +336,18 @@ function c_ty_mainquest_spit()
 		return
 	end
 	local q = TheWorld.components.ty_mainquest
-	q.till_done = true
-	q.plant_done = true
-	q.reward_claimed = false
-	local ok = q:SpitHouseKit()
-	print("[ty] mainquest spit", ok and "ok" or "failed")
+	q:Evaluate()
+	local claimed = false
+	for _, stage in ipairs((TUNING.TY_MAINQUEST and TUNING.TY_MAINQUEST.stages) or {}) do
+		if q:TryClaimStage(stage.id) then
+			claimed = true
+			print("[ty] mainquest claimed", stage.id)
+			break
+		end
+	end
+	if not claimed then
+		print("[ty] mainquest spit failed")
+	end
 end
 
 function c_ty_house_upgrade(level_or_delta)

@@ -32,10 +32,8 @@ local function AddProsperityNet(inst)
 end
 
 local function AddMainQuestNet(inst)
-	inst._ty_mq_till = net_bool(inst.GUID, "ty.mq_till", "ty_mainquest_dirty")
-	inst._ty_mq_plant = net_bool(inst.GUID, "ty.mq_plant", "ty_mainquest_dirty")
-	inst._ty_mq_reward = net_bool(inst.GUID, "ty.mq_reward", "ty_mainquest_dirty")
-	inst._ty_mq_stage = net_tinybyte(inst.GUID, "ty.mq_stage", "ty_mainquest_dirty")
+	inst._ty_mq_state = net_string(inst.GUID, "ty.mq_state", "ty_mainquest_dirty")
+	inst._ty_mq_state:set("")
 	if TheWorld.ismastersim
 		and TheWorld.components.ty_mainquest ~= nil then
 		TheWorld.components.ty_mainquest:Sync()

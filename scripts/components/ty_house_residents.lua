@@ -331,6 +331,9 @@ function TyHouseResidents:Assign(npc, slot)
 
 	self:SyncNet()
 	self.inst:PushEvent("ty_house_assigned", { slot = slot, npc = npc })
+	if TheWorld ~= nil then
+		TheWorld:PushEvent("ty_house_assigned", { house = self.inst, slot = slot, npc = npc })
+	end
 	return true
 end
 

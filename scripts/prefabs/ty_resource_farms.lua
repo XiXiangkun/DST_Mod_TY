@@ -4,6 +4,8 @@
 	攒满后可采集若干次；采空后需继续出勤再生产。
 ]]
 
+require "prefabutil"
+
 local SHOW_LAYER = "show"
 
 local function ApplyShowLayer(inst)
@@ -59,6 +61,9 @@ local function OnPicked(inst, picker)
 	end
 
 	DropLoot(inst, def)
+	if TheWorld ~= nil then
+		TheWorld:PushEvent("ty_workplace_harvested", { farm = inst, prefab = inst.prefab, picker = picker })
+	end
 
 	local left = (inst._picks_left or 1) - 1
 	inst._picks_left = left
@@ -222,15 +227,25 @@ local function MakeResourceFarm(def)
 		inst.OnLoad = OnLoad
 		inst.OnLoadPostPass = OnLoadPostPass
 
+		inst:ListenForEvent("onbuilt", function()
+			if TheWorld ~= nil then
+				TheWorld:PushEvent("ty_structure_built", { prefab = inst.prefab, inst = inst })
+			end
+		end)
+
 		return inst
 	end
 
-	return Prefab(def.name, fn, assets, def.prefabs)
+	local prefabs = { Prefab(def.name, fn, assets, def.prefabs) }
+	if def.placer ~= nil then
+		table.insert(prefabs, MakePlacer(def.placer, def.bank, def.build, "idle"))
+	end
+	return unpack(prefabs)
 end
 
 --------------------------------------------------------------------------
 
-local mine = MakeResourceFarm({
+local mine, mine_placer = MakeResourceFarm({
 	name = "ty_mine",
 	tag = "ty_mine",
 	extra_tags = { "boulder" },
@@ -241,12 +256,13 @@ local mine = MakeResourceFarm({
 	loot_min_key = "TY_MINE_LOOT_MIN",
 	loot_max_key = "TY_MINE_LOOT_MAX",
 	prefabs = { "rocks", "flint" },
+	placer = "ty_mine_placer",
 	roll_loot = function()
 		return math.random() < 0.5 and "flint" or "rocks"
 	end,
 })
 
-local forestfarm = MakeResourceFarm({
+local forestfarm, forestfarm_placer = MakeResourceFarm({
 	name = "ty_forestfarm",
 	tag = "ty_forestfarm",
 	bank = "ty_forestfarm",
@@ -258,6 +274,7 @@ local forestfarm = MakeResourceFarm({
 	loot_min_key = "TY_FORESTFARM_LOOT_MIN",
 	loot_max_key = "TY_FORESTFARM_LOOT_MAX",
 	prefabs = { "log", "pinecone" },
+	placer = "ty_forestfarm_placer",
 	roll_loot = function()
 		if math.random() < (TUNING.TY_FORESTFARM_PINECONE_CHANCE or 0.2) then
 			return "pinecone"
@@ -266,4 +283,4 @@ local forestfarm = MakeResourceFarm({
 	end,
 })
 
-return mine, forestfarm
+return mine, mine_placer, forestfarm, forestfarm_placer

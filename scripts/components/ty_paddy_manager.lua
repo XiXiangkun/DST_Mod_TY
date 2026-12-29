@@ -690,6 +690,9 @@ function TyPaddyManager:TryStockAqua(tx, ty, kind)
 		return false, info.aqua.kind
 	end
 	info.aqua = { kind = kind, count = 0, breed_t = 0 }
+	if TheWorld ~= nil then
+		TheWorld:PushEvent("ty_aqua_stocked", { tx = tx, ty = ty, kind = kind })
+	end
 	return true
 end
 

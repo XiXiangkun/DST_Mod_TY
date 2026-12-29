@@ -945,44 +945,192 @@ function Town.Generate(save)
 	end
 
 	local farmer = residence
-	for _, def in ipairs(cfg.quest or {}) do
-		local tx, ty = residence.x + (def.dx or 0), residence.y + (def.dy or 0)
-		local function QuestFree(c)
-			return not S.blocked[c.k] and not S.used[c.k] and not S.roads[c.k]
+	local plot_cfg = cfg.quest_plot or {}
+	local BARREN_DATA = { pickable = { cycles_left = 0, picked = true } }
+
+	local function QuestData(def)
+		if def.barren then
+			return BARREN_DATA
 		end
-		local c = Nearest(tx, ty, 2, function(c)
-			return QuestFree(c) and Dist(c.x, c.y, residence.x, residence.y) <= 4
-		end)
-		if c == nil then
-			c = Nearest(residence.x, residence.y, 4, QuestFree)
-		end
-		if c == nil then
-			c = Nearest(residence.x, residence.y, 6, function(c)
-				return not S.blocked[c.k] and not S.used[c.k]
-			end)
-		end
+		return nil
+	end
+
+	local function PlaceQuestItem(def, x, y)
+		local tx, ty = math.floor(x + 0.5), math.floor(y + 0.5)
+		local c = Cell(tx, ty)
 		if c ~= nil then
-			Place(def.prefab, c.x, c.y)
-			if def.prefab == "ty_quest_farmer" then
-				farmer = c
-			end
-		else
-			print("[TY] Shuntian: unable to place quest item " .. tostring(def.prefab))
+			S.used[c.k] = true
+			S.town[c.k] = true
+		end
+		AddEntity(def.prefab, x, y, QuestData(def))
+		if def.prefab == "ty_quest_farmer" then
+			farmer = { x = tx, y = ty }
 		end
 	end
 
-	if cfg.farming_space ~= false then
-		local c = Nearest(farmer.x, farmer.y, 2, function(c)
-			return Free(c.x, c.y)
-		end)
-		if c == nil then
-			c = Nearest(farmer.x, farmer.y, 3, function(c)
-				return plaza[c.k] and not S.used[c.k] and not S.roads[c.k] and not S.blocked[c.k]
-			end)
+	local function FindQuestPlot(w, h, max_path, prefer_edge)
+		local best, best_score = nil, math.huge
+		local gate = math.floor(w / 2)
+		local min_distance = plot_cfg.min_distance or 10
+		local edge_clearance = plot_cfg.edge_clearance or 5
+
+		for _, front in ipairs(S.cells) do
+			if Free(front.x, front.y) then
+				for _, d in ipairs(DIRS) do
+					local dx, dy = d[1], d[2]
+					local connection = {}
+					local connected = false
+					for step = 1, max_path + 1 do
+						local x, y = front.x - dx * step, front.y - dy * step
+						if IsStreet(x, y) then
+							connected = true
+							break
+						end
+						if step > max_path or not Free(x, y) then
+							break
+						end
+						connection[#connection + 1] = Cell(x, y)
+					end
+					if connected then
+						local lx, ly = -dy, dx
+						local ox = front.x - lx * gate
+						local oy = front.y - ly * gate
+						local fits = true
+						local clear_sum, clear_n = 0, 0
+						for j = 0, h - 1 do
+							for i = 0, w - 1 do
+								local x, y = ox + lx * i + dx * j, oy + ly * i + dy * j
+								if not Free(x, y) then
+									fits = false
+									break
+								end
+								local c = Cell(x, y)
+								clear_sum = clear_sum + (S.clearance[c.k] or 1)
+								clear_n = clear_n + 1
+							end
+							if not fits then
+								break
+							end
+						end
+						if fits then
+							local cx = ox + lx * (w - 1) / 2 + dx * (h - 1) / 2
+							local cy = oy + ly * (w - 1) / 2 + dy * (h - 1) / 2
+							local dist = Dist(cx, cy, start.x, start.y)
+							local clear = clear_n > 0 and (clear_sum / clear_n) or 1
+							if dist >= min_distance and (not prefer_edge or clear <= edge_clearance) then
+								local score = clear * 4 - dist + #connection * 2 + math.random()
+								if score < best_score then
+									best_score = score
+									best = {
+										ox = ox, oy = oy, dx = dx, dy = dy, lx = lx, ly = ly,
+										w = w, h = h, x = cx, y = cy, connection = connection,
+									}
+								end
+							end
+						end
+					end
+				end
+			end
 		end
-		if c ~= nil then
+		return best
+	end
+
+	local function BuildQuestPlot(plot)
+		local path_tile = ResolveTile(plot_cfg.path_tile, tiles.road)
+		local plot_tile = ResolveTile(plot_cfg.tile, WORLD_TILES.GRASS)
+		for _, c in ipairs(plot.connection or {}) do
+			if not S.roads[c.k] then
+				S.roads[c.k] = true
+				S.road_list[#S.road_list + 1] = c
+			end
 			S.used[c.k] = true
-			Paint(c.x, c.y, WORLD_TILES.GRASS)
+			Paint(c.x, c.y, path_tile)
+		end
+
+		local corner_x = plot.ox - plot.lx * 0.5 - plot.dx * 0.5
+		local corner_y = plot.oy - plot.ly * 0.5 - plot.dy * 0.5
+		local function Point(u, v)
+			return corner_x + plot.lx * u + plot.dx * v,
+				corner_y + plot.ly * u + plot.dy * v
+		end
+
+		for j = 0, plot.h - 1 do
+			for i = 0, plot.w - 1 do
+				local x = plot.ox + plot.lx * i + plot.dx * j
+				local y = plot.oy + plot.ly * i + plot.dy * j
+				local c = Cell(x, y)
+				if c ~= nil then
+					S.used[c.k] = true
+					S.town[c.k] = true
+					Paint(x, y, plot_tile)
+				end
+			end
+		end
+
+		for _, def in ipairs(cfg.quest or {}) do
+			local u = def.u or plot.w / 2
+			local v = def.v or plot.h / 2
+			local x, y = Point(u, v)
+			PlaceQuestItem(def, x, y)
+		end
+	end
+
+	local placed_plot = false
+	if plot_cfg.enabled ~= false then
+		local w = math.max(4, math.floor(plot_cfg.width or 6))
+		local h = math.max(4, math.floor(plot_cfg.depth or 5))
+		local max_path = math.max(0, math.floor(plot_cfg.connect_distance or 8))
+		local plot = FindQuestPlot(w, h, max_path, true)
+		if plot == nil then
+			plot = FindQuestPlot(w, h, max_path, false)
+		end
+		if plot ~= nil then
+			BuildQuestPlot(plot)
+			placed_plot = true
+			print("[TY] Shuntian: placed quest plot")
+		else
+			print("[TY] Shuntian: no suitable terrain for quest plot")
+		end
+	end
+
+	if not placed_plot then
+		for _, def in ipairs(cfg.quest or {}) do
+			local tx = residence.x + (def.dx or ((def.u or 3) - 3))
+			local ty = residence.y + (def.dy or ((def.v or 1) - 1))
+			local function QuestFree(c)
+				return not S.blocked[c.k] and not S.used[c.k] and not S.roads[c.k]
+			end
+			local c = Nearest(tx, ty, 2, function(c)
+				return QuestFree(c) and Dist(c.x, c.y, residence.x, residence.y) <= 4
+			end)
+			if c == nil then
+				c = Nearest(residence.x, residence.y, 4, QuestFree)
+			end
+			if c == nil then
+				c = Nearest(residence.x, residence.y, 6, function(c)
+					return not S.blocked[c.k] and not S.used[c.k]
+				end)
+			end
+			if c ~= nil then
+				PlaceQuestItem(def, c.x, c.y)
+			else
+				print("[TY] Shuntian: unable to place quest item " .. tostring(def.prefab))
+			end
+		end
+
+		if cfg.farming_space ~= false then
+			local c = Nearest(farmer.x, farmer.y, 2, function(c)
+				return Free(c.x, c.y)
+			end)
+			if c == nil then
+				c = Nearest(farmer.x, farmer.y, 3, function(c)
+					return plaza[c.k] and not S.used[c.k] and not S.roads[c.k] and not S.blocked[c.k]
+				end)
+			end
+			if c ~= nil then
+				S.used[c.k] = true
+				Paint(c.x, c.y, WORLD_TILES.GRASS)
+			end
 		end
 	end
 

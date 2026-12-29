@@ -4,6 +4,42 @@
 	后期加独特功能时，改对应条目的 brain/sg，或补 master_postinit。
 ]]
 
+-- 官方图鉴问号：本地显示在求助农夫头顶，农夫离开时一起移除
+local function SpawnQuestMarker(inst)
+	if TheNet:IsDedicated() or inst._ty_quest_marker ~= nil then
+		return
+	end
+
+	local marker = CreateEntity()
+	marker.entity:AddTransform()
+	marker.entity:AddAnimState()
+	marker.entity:AddFollower()
+	marker.entity:SetCanSleep(false)
+
+	marker:AddTag("FX")
+	marker:AddTag("NOCLICK")
+	marker:AddTag("CLASSIFIED")
+	marker.persists = false
+
+	marker.AnimState:SetBank("poi_marker")
+	marker.AnimState:SetBuild("poi_marker")
+	marker.AnimState:PlayAnimation("idle", true)
+	marker.AnimState:SetFinalOffset(3)
+
+	local scale = 1.5
+	marker.Transform:SetScale(scale, scale, scale)
+	-- headbase 跟随头部；负 Y 向上，单位为动画像素
+	marker.Follower:FollowSymbol(inst.GUID, "headbase", 0, -180, 0)
+
+	inst._ty_quest_marker = marker
+	inst:ListenForEvent("onremove", function()
+		if marker:IsValid() then
+			marker:Remove()
+		end
+		inst._ty_quest_marker = nil
+	end)
+end
+
 local function MakeNPC(def)
 	local assets = def.assets or {}
 
@@ -63,6 +99,10 @@ local function MakeNPC(def)
 			end
 			SyncRainLayers(inst, TheWorld.state.israining)
 			inst:WatchWorldState("israining", SyncRainLayers)
+		end
+
+		if def.quest_marker then
+			inst:DoTaskInTime(0, SpawnQuestMarker)
 		end
 
 		if not TheWorld.ismastersim then
@@ -162,7 +202,9 @@ MakeNPC({
 	show = { "ARM_normal", "HEAD" },
 	assets = {
 		Asset("ANIM", "anim/ty_w_fisherman.zip"),
+		Asset("ANIM", "anim/poi_marker.zip"),
 	},
+	quest_marker = true,
 	walkspeed = 0,
 	runspeed = 0,
 	sg = "SGty_fisherman",

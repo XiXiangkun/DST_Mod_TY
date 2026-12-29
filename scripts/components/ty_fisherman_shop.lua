@@ -151,6 +151,9 @@ function TyFishermanShop:SetLicensed(licensed)
 		self:ClearStock()
 	end
 	self:Sync()
+	if licensed and TheWorld ~= nil then
+		TheWorld:PushEvent("ty_shop_licensed", { shop = self.inst })
+	end
 end
 
 function TyFishermanShop:CanLicense(doer)

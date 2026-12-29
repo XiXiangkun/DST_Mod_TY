@@ -227,23 +227,16 @@ local function GetMainQuestObjectiveText()
 		and TheWorld.components.ty_mainquest ~= nil then
 		return TheWorld.components.ty_mainquest:GetObjectiveText() or ""
 	end
-	local netinst = TheWorld ~= nil and TheWorld.net or nil
-	if netinst == nil then
-		return ""
+	local Defs = require("ty_mainquest_defs")
+	local state = Defs.ReadClientState()
+	if Defs.HasClaimable(state) then
+		return STRINGS.TY_MAINQUEST_OBJ_CLAIM or ""
 	end
-	local reward = netinst._ty_mq_reward ~= nil and netinst._ty_mq_reward:value()
-	local till = netinst._ty_mq_till ~= nil and netinst._ty_mq_till:value()
-	local plant = netinst._ty_mq_plant ~= nil and netinst._ty_mq_plant:value()
-	if reward then
-		return STRINGS.TY_MAINQUEST_OBJ_PLACE_HOUSE or STRINGS.TY_MAINQUEST_OBJ_CLAIM or ""
+	if (state.total or 0) <= 0 or (state.done or 0) >= (state.total or 0) then
+		return STRINGS.TY_MAINQUEST_OBJ_DONE or ""
 	end
-	if not till then
-		return STRINGS.TY_MAINQUEST_OBJ_TILL or ""
-	end
-	if not plant then
-		return STRINGS.TY_MAINQUEST_OBJ_PLANT or ""
-	end
-	return STRINGS.TY_MAINQUEST_OBJ_CLAIM or ""
+	local fmt = STRINGS.TY_MAINQUEST_OBJ_PROGRESS or "Main %d/%d"
+	return string.format(fmt, state.done or 0, state.total or 0)
 end
 
 function TyProsperityBadge:RefreshQuestLabel()

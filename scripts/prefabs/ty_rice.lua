@@ -229,6 +229,10 @@ end
 
 local function OnPicked(inst, picker)
 	DropHarvestLoot(inst, picker)
+	if TheWorld ~= nil then
+		local x, y, z = inst.Transform:GetWorldPosition()
+		TheWorld:PushEvent("ty_rice_harvested", { x = x, z = z, rice = inst, picker = picker })
+	end
 
 	if (inst.rice_tier or 1) < 5 then
 		-- remove_when_picked 负责移除
