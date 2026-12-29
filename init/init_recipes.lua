@@ -187,12 +187,27 @@ AddRecipe2(
 -- 园林装饰
 local GARDEN_DECOR = {
 	{ name = "ty_frogstatue", ingredients = { { "cutstone", 2 }, { "rocks", 3 } }, spacing = 1.5, tech = TECH.SCIENCE_ONE },
-	{ name = "ty_frogstatue_angry", ingredients = { { "cutstone", 2 }, { "rocks", 3 } }, spacing = 1.5, tech = TECH.SCIENCE_ONE },
 	{ name = "ty_decor_lotus", ingredients = { { "cutstone", 2 }, { "petals", 4 } }, spacing = 2, tech = TECH.SCIENCE_ONE },
 	{ name = "ty_pool_lotus", ingredients = { { "cutstone", 4 }, { "petals", 6 } }, spacing = 3, tech = TECH.SCIENCE_ONE },
 	{ name = "ty_flower", ingredients = { { "petals", 4 }, { "cutgrass", 2 } }, spacing = 1, tech = TECH.NONE },
 	{ name = "ty_hill", ingredients = { { "cutstone", 4 }, { "rocks", 6 } }, spacing = 3, tech = TECH.SCIENCE_ONE },
+	{ name = "ty_hill_tree", ingredients = { { "cutstone", 3 }, { "rocks", 4 }, { "petals", 4 } }, spacing = 3, tech = TECH.SCIENCE_ONE, image = "ty_hill.tex" },
 }
+
+AddRecipe2(
+	"ty_lamppost",
+	{
+		Ingredient("cutstone", 2),
+		Ingredient("goldnugget", 1),
+	},
+	TECH.SCIENCE_ONE,
+	{
+		placer = "ty_lamppost_placer",
+		min_spacing = 1,
+		image = "pumpkin_lantern.tex",
+	},
+	{ "DECOR" }
+)
 
 for _, def in ipairs(GARDEN_DECOR) do
 	local ingredients = {}
@@ -207,7 +222,7 @@ for _, def in ipairs(GARDEN_DECOR) do
 			placer = def.name.."_placer",
 			min_spacing = def.spacing,
 			atlas = MODROOT.."images/inventoryimages/ty_garden_decor.xml",
-			image = def.name..".tex",
+			image = def.image or (def.name..".tex"),
 		},
 		{ "DECOR" }
 	)

@@ -647,18 +647,24 @@ function c_ty_garden_decor()
 	local fx, fz = math.cos(angle), -math.sin(angle)
 	local names = {
 		"ty_frogstatue",
-		"ty_frogstatue_angry",
+		{ prefab = "ty_frogstatue", skin = "ty_frogstatue_angry" },
 		"ty_decor_lotus",
 		"ty_pool_lotus",
 		"ty_flower",
 		"ty_hill",
+		"ty_flower_tea",
+		"ty_flower_white",
+		"ty_hill_tree",
+		"ty_lamppost",
 	}
-	for i, name in ipairs(names) do
+	for i, entry in ipairs(names) do
+		local name = type(entry) == "table" and entry.prefab or entry
+		local skin = type(entry) == "table" and entry.skin or nil
 		local col = (i - 1) % 3
 		local row = math.floor((i - 1) / 3)
 		local side = (col - 1) * 5
 		local forward = 4 + row * 5
-		local inst = SpawnPrefab(name)
+		local inst = SpawnPrefab(name, skin, skin ~= nil and 0 or nil)
 		if inst ~= nil then
 			inst.Transform:SetPosition(x + fx * forward - fz * side, 0, z + fz * forward + fx * side)
 		else

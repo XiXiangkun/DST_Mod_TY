@@ -1,14 +1,14 @@
 --[[
 	宅子套件：放置 → ty_house；锤宅 → 变回本物品。
 	只存 level + 各槽 NPC prefab。
-	动画暂用官方木牌 sign_home 占位。
+	动画：ty_folk_house_item / idle。
 ]]
 
 require "prefabutil"
 
 local assets =
 {
-	Asset("ANIM", "anim/sign_home.zip"),
+	Asset("ANIM", "anim/ty_folk_house_item.zip"),
 }
 
 local prefabs =
@@ -90,8 +90,8 @@ local function fn()
 
 	MakeInventoryPhysics(inst)
 
-	inst.AnimState:SetBank("sign_home")
-	inst.AnimState:SetBuild("sign_home")
+	inst.AnimState:SetBank("ty_folk_house_item")
+	inst.AnimState:SetBuild("ty_folk_house_item")
 	inst.AnimState:PlayAnimation("idle")
 
 	inst:AddTag("ty_house_kit")

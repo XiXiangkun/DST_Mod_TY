@@ -257,7 +257,7 @@ TUNING.TY_SHUNTIAN_TOWN = {
 				objects = {
 					{ prefab = "ty_house", count = 1, u = 1.25, v = 3 }, -- 民宅
 					{ prefab = "ty_frogstatue",       count = 1 }, -- 眠蛙石像
-					{ prefab = "ty_frogstatue_angry", count = 1 }, -- 怒蛙石像
+					{ prefab = "ty_frogstatue", skin = "ty_frogstatue_angry", count = 1 }, -- 怒蛙石像
 					{ prefab = "ty_decor_lotus",      count = 1 }, -- 荷花水缸
 				},
 			},
@@ -287,10 +287,13 @@ TUNING.TY_SHUNTIAN_TOWN = {
 			ty_fisherman_shop = 1.2,
 			ty_pethouse = 0.8,
 			ty_frogstatue = 0.7,
-			ty_frogstatue_angry = 0.7,
 			ty_decor_lotus = 1,
 			ty_pool_lotus = 1.3,
 			ty_flower = 0.5,
+			ty_flower_tea = 0.5,
+			ty_flower_white = 0.5,
+			ty_hill_tree = 1.69,
+			ty_lamppost = 0.4,
 			ty_peachtree = 1,
 			ty_willow = 1,
 			ty_pine = 1,

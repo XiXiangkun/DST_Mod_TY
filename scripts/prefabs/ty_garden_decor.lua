@@ -9,22 +9,15 @@ local DEFS = {
 	{
 		name = "ty_frogstatue",
 		build = "ty_frogstatue",
-		anim = "idle1",
+		anim = "idle",
 		snow = true,
 		radius = 0.7,
 		work = 3,
 		material = "stone",
 		loot = { "cutstone", "rocks" },
-	},
-	{
-		name = "ty_frogstatue_angry",
-		build = "ty_frogstatue",
-		anim = "idle2",
-		snow = true,
-		radius = 0.7,
-		work = 3,
-		material = "stone",
-		loot = { "cutstone", "rocks" },
+		skin_describes = {
+			ty_frogstatue_angry = "TY_FROGSTATUE_ANGRY",
+		},
 	},
 	{
 		name = "ty_decor_lotus",
@@ -66,14 +59,44 @@ local DEFS = {
 		material = "rock",
 		loot = { "cutstone", "cutstone", "rocks", "rocks" },
 	},
+	{
+		name = "ty_flower_tea",
+		build = "ty_flower_tea",
+		anim = "idle",
+		animated = true,
+		work = 1,
+		material = "straw",
+		loot = { "petals", "petals" },
+	},
+	{
+		name = "ty_flower_white",
+		build = "ty_flower_white",
+		anim = "idle",
+		work = 1,
+		material = "straw",
+		loot = { "petals", "petals" },
+	},
+	{
+		name = "ty_hill_tree",
+		build = "ty_hill_tree",
+		anim = "idle",
+		animated = true,
+		snow = true,
+		radius = 1.3 * 1.3,
+		scale = 1.2,
+		work = 5,
+		material = "rock",
+		loot = { "cutstone", "cutstone", "rocks", "rocks", "petals" },
+	},
 }
 
 local function MakeDecor(def)
-	local collapse = (def.name == "ty_hill" or def.name == "ty_pool_lotus") and "collapse_big" or "collapse_small"
+	local collapse = (def.name == "ty_hill" or def.name == "ty_hill_tree" or def.name == "ty_pool_lotus") and "collapse_big" or "collapse_small"
 
 	local function SyncSnow(inst)
+		local build = inst.AnimState:GetBuild() or def.build
 		inst.AnimState:ClearOverrideSymbol("snow")
-		inst.AnimState:OverrideSymbol("snow", def.build, "snow")
+		inst.AnimState:OverrideSymbol("snow", build, "snow")
 		if TheWorld ~= nil and TheWorld.state ~= nil and TheWorld.state.issnowcovered then
 			inst.AnimState:Show("snow")
 		else
@@ -121,6 +144,9 @@ local function MakeDecor(def)
 
 		inst.Transform:SetRotation(0)
 		inst.Transform:SetNoFaced()
+		if def.scale ~= nil then
+			inst.Transform:SetScale(def.scale, def.scale, def.scale)
+		end
 
 		inst.AnimState:SetBank(def.build)
 		inst.AnimState:SetBuild(def.build)
@@ -131,6 +157,19 @@ local function MakeDecor(def)
 		inst:AddTag("ty_garden_decor")
 
 		SetupSnow(inst)
+		if def.snow then
+			inst.ty_on_skin_changed = SyncSnow
+		end
+
+		if def.skin_describes ~= nil then
+			inst.displaynamefn = function(inst)
+				local skin = inst.GetSkinName ~= nil and inst:GetSkinName() or inst.skinname
+				if skin ~= nil and STRINGS.SKIN_NAMES[skin] ~= nil then
+					return STRINGS.SKIN_NAMES[skin]
+				end
+				return STRINGS.NAMES[string.upper(inst.prefab)]
+			end
+		end
 
 		inst.entity:SetPristine()
 
@@ -143,6 +182,15 @@ local function MakeDecor(def)
 		end
 
 		inst:AddComponent("inspectable")
+		if def.skin_describes ~= nil then
+			inst.components.inspectable.descriptionfn = function(inst, viewer)
+				local skin = inst.GetSkinName ~= nil and inst:GetSkinName() or inst.skinname
+				local key = skin ~= nil and def.skin_describes[skin] or nil
+				if key ~= nil then
+					return GetString(viewer, "DESCRIBE", key)
+				end
+			end
+		end
 
 		inst:AddComponent("lootdropper")
 		inst.components.lootdropper:SetLoot(def.loot)
@@ -166,7 +214,13 @@ local function MakeDecor(def)
 
 	local function PlacerPostInit(inst)
 		inst.Transform:SetNoFaced()
+		if def.scale ~= nil then
+			inst.Transform:SetScale(def.scale, def.scale, def.scale)
+		end
 		SetupSnow(inst)
+		if def.snow then
+			inst.ty_on_skin_changed = SyncSnow
+		end
 	end
 
 	local assets = { Asset("ANIM", "anim/"..def.build..".zip") }
@@ -181,7 +235,7 @@ local function MakeDecor(def)
 
 	return Prefab(def.name, fn, assets, deps),
 		MakePlacer(def.name.."_placer", def.build, def.build, def.anim,
-			false, false, false, nil, nil, nil, PlacerPostInit)
+			false, false, false, def.scale, nil, nil, PlacerPostInit)
 end
 
 local result = {}

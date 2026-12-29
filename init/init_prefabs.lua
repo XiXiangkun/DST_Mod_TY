@@ -1,4 +1,5 @@
 PrefabFiles = {
+	"ty_skin_prefabs",
 	"ty_paddy_water",
 	"ty_aqua_fx",
 	"ty_paddy_seed",
@@ -22,4 +23,5 @@ PrefabFiles = {
 	"ty_waterview",
 	"ty_lake",
 	"ty_garden_decor",
+	"ty_lamppost",
 }

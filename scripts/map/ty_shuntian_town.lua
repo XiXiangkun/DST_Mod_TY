@@ -101,9 +101,10 @@ local function ArrangeCourtyard(template, yard_cfg)
 		for i = 1, count do
 			local obj = {
 				prefab = def.prefab,
+				skin = def.skin,
 				u = def.u,
 				v = def.v,
-				radius = def.radius or radii[def.prefab] or yard_cfg.default_radius or 0.8,
+				radius = def.radius or radii[def.skin or def.prefab] or radii[def.prefab] or yard_cfg.default_radius or 0.8,
 				order = #fixed + #automatic + 1,
 			}
 			if i == 1 and def.u ~= nil and def.v ~= nil then
@@ -190,6 +191,7 @@ local function ArrangeCourtyard(template, yard_cfg)
 			end
 			placed[#placed + 1] = {
 				prefab = obj.prefab,
+				skin = obj.skin,
 				u = best_u,
 				v = best_v,
 				radius = obj.radius,
@@ -1383,7 +1385,11 @@ function Town.Generate(save)
 				u = w - u
 			end
 			local x, y = Point(u, v)
-			AddEntity(obj.prefab, x, y)
+			local ent = AddEntity(obj.prefab, x, y)
+			if ent ~= nil and obj.skin ~= nil then
+				ent.skinname = obj.skin
+				ent.skin_id = 0
+			end
 		end
 
 		yards[#yards + 1] = yard
