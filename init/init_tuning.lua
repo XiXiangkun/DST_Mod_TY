@@ -239,8 +239,8 @@ TUNING.TY_SHUNTIAN_TOWN = {
 				count = 1,
 				width = 6, depth = 6,
 				tile = "TY_GARDEN",
-				fenced = true,
-				fence = "wall_wood",
+				fenced = false,
+				-- fence = "wall_wood",
 				objects = {
 					{ prefab = "ty_house", count = 1 }, -- 民宅
 					{ prefab = "ty_lake", count = 1 }, -- 翠庭湖 + 翠庭水榭
@@ -252,8 +252,8 @@ TUNING.TY_SHUNTIAN_TOWN = {
 				count = 1,
 				width = 5, depth = 5,
 				tile = "TY_GARDEN",
-				fenced = true,
-				fence = "fence",
+				fenced = false,
+				-- fence = "fence",
 				objects = {
 					{ prefab = "ty_house", count = 1, u = 1.25, v = 3 }, -- 民宅
 					{ prefab = "ty_frogstatue",       count = 1 }, -- 眠蛙石像
@@ -266,8 +266,8 @@ TUNING.TY_SHUNTIAN_TOWN = {
 				count = 1,
 				width = 6, depth = 4,
 				tile = "TY_GARDEN",
-				fenced = true,
-				fence = "fence",
+				fenced = false,
+				-- fence = "fence",
 				objects = {
 					{ prefab = "ty_house", count = 1, u = 3, v = 3 }, -- 民宅
 					{ prefab = "ty_peachtree", count = 3 }, -- 桃树
