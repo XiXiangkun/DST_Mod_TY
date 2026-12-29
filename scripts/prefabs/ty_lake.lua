@@ -15,7 +15,7 @@ local prefabs =
 	"pondfish",
 }
 
-local SCALE = 1.35 * 0.7
+local SCALE = 1.35 * 0.8
 local WATER_RADIUS = 3.8 * SCALE
 
 local function SpawnWaterView(inst)

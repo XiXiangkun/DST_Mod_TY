@@ -1,6 +1,7 @@
 --[[
 	翠庭水榭：顺天府固定景观。
 	停留时由水景播放合成动画，飞行时由独立的鸟完成升降。
+	积雪使用动画资源中的 snow 贴图，由本文件控制显隐。
 ]]
 
 local assets =
@@ -35,6 +36,17 @@ local DURATIONS =
 
 local DANGER_EXCLUDE = { "INLIMBO", "player", "playerghost", "notarget" }
 local DANGER_TAGS = { "monster", "scarytoprey", "fire" }
+local SNOW_BUILD = "ty_waterview"
+
+local function SyncSnow(inst)
+	inst.AnimState:ClearOverrideSymbol("snow")
+	inst.AnimState:OverrideSymbol("snow", SNOW_BUILD, "snow")
+	if TheWorld ~= nil and TheWorld.state ~= nil and TheWorld.state.issnowcovered then
+		inst.AnimState:Show("snow")
+	else
+		inst.AnimState:Hide("snow")
+	end
+end
 
 local Evaluate
 local EnterIdle
@@ -66,6 +78,7 @@ end
 
 local function Play(inst, anim, loop)
 	inst.AnimState:PlayAnimation(anim, loop or false)
+	SyncSnow(inst)
 	local len = inst.AnimState:GetCurrentAnimationLength()
 	if len == nil or len <= 0 then
 		len = DURATIONS[anim] or 1
@@ -284,6 +297,7 @@ local function SchedulePeck(inst)
 		local len = Play(inst, "peck")
 		if count == 2 then
 			inst.AnimState:PushAnimation("peck", false)
+			SyncSnow(inst)
 		end
 		SetTimer(inst, len * count, EnterIdle)
 	end)
@@ -412,6 +426,7 @@ local function OnLoad(inst, data)
 			return_in = data.return_in,
 		}
 	end
+	SyncSnow(inst)
 end
 
 local function Initialize(inst)
@@ -513,6 +528,9 @@ local function fn()
 	inst:AddTag("DECOR")
 	inst:AddTag("ty_waterview")
 
+	SyncSnow(inst)
+	inst:WatchWorldState("issnowcovered", SyncSnow)
+
 	inst._flight = net_tinybyte(inst.GUID, "ty_waterview._flight", "ty_waterview_flightdirty")
 	inst._flight_start = net_float(inst.GUID, "ty_waterview._flight_start", "ty_waterview_flightdirty")
 	inst._flight:set(FLIGHT_NONE)
@@ -539,6 +557,7 @@ local function fn()
 
 	inst:ListenForEvent("entitywake", function(inst)
 		inst._visual_sleeping = false
+		SyncSnow(inst)
 		SyncFlight(inst)
 		if TheWorld.ismastersim then
 			Check(inst)

@@ -31,6 +31,7 @@ local DEFS = {
 		build = "ty_decor_lotus",
 		anim = "idle",
 		animated = true,
+		snow = true,
 		radius = 1,
 		work = 3,
 		material = "pot",

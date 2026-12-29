@@ -11,7 +11,7 @@ local UIAnim = require "widgets/uianim"
 
 local DIGITS = 5
 local DISPLAY_MAX = 99999
-local BUILD = "trophyscale_oversizedveggies"
+local BUILD = "ty_ui_bloom"
 local FRAME = 1 / 30
 
 local DIGIT_COLORS = {
