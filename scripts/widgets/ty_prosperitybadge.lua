@@ -35,6 +35,27 @@ local SOUND_DELAY = {
 local PANEL_SHOWN = Vector3(0, 0, 0)
 local PANEL_HIDDEN = Vector3(-240, 0, 0)
 local SLIDE_TIME = 0.35
+local SAVE_KEY = "ty_prosperity_hud_pos"
+local DEFAULT_POS = Vector3(100, -70, 0)
+
+local function ClampHudPos(pos, parent)
+	local sw, sh = TheSim:GetScreenSize()
+	local scale = parent ~= nil and parent:GetScale() or Vector3(1, 1, 1)
+	local sx = (scale.x ~= nil and scale.x ~= 0) and scale.x or 1
+	local sy = (scale.y ~= nil and scale.y ~= 0) and scale.y or 1
+	local max_x = sw / sx - 40
+	local min_y = -(sh / sy) + 40
+	local x = math.max(40, math.min(max_x, pos.x or DEFAULT_POS.x))
+	local y = math.min(-40, math.max(min_y, pos.y or DEFAULT_POS.y))
+	return Vector3(x, y, 0)
+end
+
+local function SaveHudPos(pos)
+	if TheSim == nil or pos == nil then
+		return
+	end
+	TheSim:SetPersistentString(SAVE_KEY, string.format("%.2f,%.2f", pos.x, pos.y), false)
+end
 
 local function FrameTime()
 	return (FRAMES ~= nil and FRAMES) or FRAME
@@ -136,12 +157,6 @@ local TyProsperityBadge = Class(Widget, function(self, owner)
 	self.scale:SetPosition(0, -10)
 	self.scale:SetClickable(false)
 
-	self.title = self.panel:AddChild(Text(HEADERFONT, 22))
-	self.title:SetString(STRINGS.TY_PROSPERITY_TITLE or "Prosperity")
-	self.title:SetPosition(0, 58)
-	self.title:SetColour(1, 0.95, 0.8, 1)
-	self.title:SetClickable(false)
-
 	self.next_label = self.panel:AddChild(Text(BODYTEXTFONT, 18))
 	self.next_label:SetPosition(0, -58)
 	self.next_label:SetColour(0.85, 0.85, 0.75, 1)
@@ -165,6 +180,10 @@ local TyProsperityBadge = Class(Widget, function(self, owner)
 	self.arrow:SetOnClick(function()
 		self:Toggle()
 	end)
+
+	self:_MakeDraggable(self.open_btn)
+	self:_MakeDraggable(self.arrow)
+	self:ApplySavedPosition()
 
 	self:SetDigits(0)
 	self:RefreshNextLabel(0)
@@ -252,7 +271,94 @@ function TyProsperityBadge:RefreshQuestLabel()
 	end
 end
 
+function TyProsperityBadge:_MakeDraggable(widget)
+	if widget == nil then
+		return
+	end
+	local old = widget.OnControl
+	widget.OnControl = function(w, control, down, ...)
+		if control == CONTROL_SECONDARY then
+			self:OnSecondary(down)
+			return true
+		end
+		if old ~= nil then
+			return old(w, control, down, ...)
+		end
+		return false
+	end
+end
+
+function TyProsperityBadge:ApplySavedPosition()
+	if TheSim == nil then
+		return
+	end
+	TheSim:GetPersistentString(SAVE_KEY, function(success, str)
+		if not self.inst:IsValid() or not success or type(str) ~= "string" then
+			return
+		end
+		local x, y = string.match(str, "^([^,]+),([^,]+)$")
+		x, y = tonumber(x), tonumber(y)
+		if x ~= nil and y ~= nil then
+			self:SetPosition(ClampHudPos(Vector3(x, y, 0), self.parent):Get())
+		end
+	end)
+end
+
+function TyProsperityBadge:OnSecondary(down)
+	if down then
+		self:StartDrag()
+	else
+		self:EndDrag()
+	end
+end
+
+function TyProsperityBadge:OnControl(control, down)
+	if control == CONTROL_SECONDARY then
+		self:OnSecondary(down)
+		return true
+	end
+	return TyProsperityBadge._base.OnControl(self, control, down)
+end
+
+function TyProsperityBadge:SetDragPosition(x, y)
+	if self._drag_mouse == nil or self._drag_pos == nil then
+		return
+	end
+	local mouse = type(x) == "number" and Vector3(x, y, 0) or x
+	local scale = self:GetScale()
+	local sx = (scale.x ~= nil and scale.x ~= 0) and scale.x or 1
+	local next_pos = self._drag_pos + (mouse - self._drag_mouse) / sx
+	self:SetPosition(ClampHudPos(next_pos, self.parent):Get())
+end
+
+function TyProsperityBadge:StartDrag()
+	if self.followhandler ~= nil then
+		return
+	end
+	self._drag_mouse = TheInput:GetScreenPosition()
+	self._drag_pos = self:GetPosition()
+	self.followhandler = TheInput:AddMoveHandler(function(x, y)
+		self:SetDragPosition(x, y)
+		if not TheInput:IsMouseDown(MOUSEBUTTON_RIGHT) then
+			self:EndDrag()
+		end
+	end)
+end
+
+function TyProsperityBadge:EndDrag()
+	if self.followhandler ~= nil then
+		self.followhandler:Remove()
+		self.followhandler = nil
+	end
+	if self._drag_pos ~= nil then
+		SaveHudPos(self:GetPosition())
+	end
+	self._drag_mouse = nil
+	self._drag_pos = nil
+end
+
 function TyProsperityBadge:OnRemoveEntity()
+	self:EndDrag()
 	self:CancelSpin()
 	self:_UnbindListeners()
 	self:StopUpdating()

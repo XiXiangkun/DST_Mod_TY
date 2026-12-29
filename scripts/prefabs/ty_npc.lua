@@ -26,10 +26,10 @@ local function SpawnQuestMarker(inst)
 	marker.AnimState:PlayAnimation("idle", true)
 	marker.AnimState:SetFinalOffset(3)
 
-	local scale = 1.5
+	local scale = 2.2
 	marker.Transform:SetScale(scale, scale, scale)
 	-- headbase 跟随头部；负 Y 向上，单位为动画像素
-	marker.Follower:FollowSymbol(inst.GUID, "headbase", 0, -180, 0)
+	marker.Follower:FollowSymbol(inst.GUID, "headbase", 0, -260, 0)
 
 	inst._ty_quest_marker = marker
 	inst:ListenForEvent("onremove", function()

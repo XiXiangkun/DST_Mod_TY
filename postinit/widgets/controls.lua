@@ -1,7 +1,7 @@
 local TYENV = env
 GLOBAL.setfenv(1, GLOBAL)
 
--- 左上角写死位置（不做可配置偏移）
+-- 默认位置；玩家右键拖动后会记住新位置
 local HUD_POS = Vector3(100, -70, 0)
 
 TYENV.AddClassPostConstruct("widgets/controls", function(self)
